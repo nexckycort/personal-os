@@ -88,7 +88,15 @@ func TestTerminateOwnChild(t *testing.T) {
 	if _, err := other.Terminate(TerminateInput{PID: cmd.Process.Pid}); code(err) != protocol.CodePermissionDenied {
 		t.Fatalf("foreign uid: %v", err)
 	}
-	d, err := r.Inspect(cmd.Process.Pid)
+	// Start returns after fork; the child shows the test binary's name until
+	// it has exec'd sleep, so wait for that before checking.
+	var d Details
+	var err error
+	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if d, err = r.Inspect(cmd.Process.Pid); err == nil && d.Name == "sleep" {
+			break
+		}
+	}
 	if err != nil || d.Name != "sleep" {
 		t.Fatalf("inspect: %+v %v", d, err)
 	}
