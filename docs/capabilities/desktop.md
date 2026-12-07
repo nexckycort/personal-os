@@ -15,6 +15,10 @@ Verified on CachyOS, KDE Plasma 6 (KWin, Wayland), PipeWire 1.6, BlueZ.
 | `desktop` | `org.kde.KWin.VirtualDesktopManager` | Info/list verified live; switch unit-tested |
 | `screenshot` | `spectacle -b -n` (KDE), `grim` (wlroots) | Verified live (fullscreen) |
 | `bluetooth` | BlueZ `org.bluez` on the system bus | Status/devices verified live; scan/connect/pair/power unit-tested |
+| `settings` | `kcmshell6 --list` (English and session language) + `systemsettings <kcm>` in a user scope | Panels verified live; open unit-tested |
+| `files.open` | `xdg-open` in a user scope, after the files sandbox check; executables, launchers and symlinks refused | Refusals verified live; open unit-tested |
+| `power_profiles` | `powerprofilesctl` (power-profiles-daemon; polkit allows the active session) | Get verified live; set unit-tested |
+| `battery_charge` | `charge_control_{start,end}_threshold` in sysfs; written as root by `pkexec pc helper charge-limit` | Get verified live; set unit-tested (sysfs fixtures) |
 
 ## Windows on KWin
 

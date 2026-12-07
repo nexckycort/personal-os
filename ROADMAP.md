@@ -61,6 +61,8 @@ dispatcher → system capability → /proc` — **done** (integration test).
 | Displays list, brightness get | done | live (kscreen-doctor, org.kde.ScreenBrightness) |
 | Brightness set, clipboard set/clear, media control | implemented | unit tests only |
 | Clipboard get, notifications send, screenshots (Spectacle) | done | live |
+| Settings panels list (KDE, bilingual search), power profile get, battery charge limit get | done | live |
+| Settings open, files open (xdg-open), power profile set, battery charge limit set (pkexec helper) | implemented | unit tests only |
 | Other compositors (Hyprland, Sway, GNOME, i3) | planned | report CAPABILITY_UNAVAILABLE |
 
 ## Phase 4 — AI Integration — **done**

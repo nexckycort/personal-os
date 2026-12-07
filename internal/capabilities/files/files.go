@@ -97,6 +97,7 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 	dataHome := filepath.Dir(d.Paths.DataDir)
 	trash := Trash{Dir: filepath.Join(dataHome, "Trash")}
 	register(reg, sb, trash)
+	registerOpen(reg, sb, capabilities.ScopeSpawner{Runner: d.Runner})
 }
 
 func summarizePath(raw json.RawMessage) string {

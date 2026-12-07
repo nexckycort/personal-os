@@ -1,6 +1,6 @@
 ---
 name: desktop-manager
-description: Inspect and control the graphical desktop through Personal OS — windows, compositor workspaces, displays, brightness, screenshots, clipboard and notifications. Use for window management, "take a screenshot", brightness, or desktop notifications.
+description: Inspect and control the graphical desktop through Personal OS — windows, compositor workspaces, displays, brightness, settings panels, screenshots, clipboard and notifications. Use for window management, "take a screenshot", brightness, "open the Bluetooth settings", or desktop notifications.
 ---
 
 # Desktop manager
@@ -18,6 +18,9 @@ pc desktop workspaces --json
 pc desktop workspace switch <n>
 pc display list --json
 pc display brightness get / set <0-100>
+pc settings panels <term> --json # System Settings panels (KDE), English + session language
+pc settings open [panel]         # e.g. bluetooth, kcm_powerdevilprofilesconfig; none = overview
+pc fs open <path>                # file or folder with its default app (allowed roots only)
 pc desktop screenshot            # desktop.screenshot permission
 pc clip get / set / clear        # clipboard.read is sensitive and separate
 pc notify send "Title" --body "Text"

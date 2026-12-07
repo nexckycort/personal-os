@@ -1,6 +1,12 @@
-// Package power implements the "power" capability through systemd-logind on
-// the system D-Bus: lock the graphical session, suspend, reboot, power off.
-// Policy decisions (who may reboot) remain with polkit/logind.
+// Package power implements the power capabilities:
+//
+//   - "power": lock the graphical session, suspend, reboot and power off
+//     through systemd-logind on the system D-Bus. Policy decisions (who may
+//     reboot) remain with polkit/logind.
+//   - "power_profiles": power-saver/balanced/performance via
+//     power-profiles-daemon (powerprofilesctl).
+//   - "battery_charge": battery charge thresholds in sysfs, written as root
+//     through pkexec and the `pc helper charge-limit` command.
 package power
 
 import (
@@ -15,6 +21,7 @@ import (
 
 	"github.com/nexckycort/personal-os/internal/actions"
 	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
 	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
@@ -139,6 +146,12 @@ func mapErr(err error, what string) error {
 // Register adds the power capability.
 func Register(reg *actions.Registry, d capabilities.Deps) {
 	RegisterWith(reg, d, DBusLogind{})
+	registerProfiles(reg, d.Runner)
+	sys := d.FS.Sys
+	if sys == "" {
+		sys = linux.HostFS.Sys
+	}
+	registerBattery(reg, BatteryDeps{Sys: sys, Runner: d.Runner, Self: selfExe})
 }
 
 // RegisterWith registers with a specific logind implementation.

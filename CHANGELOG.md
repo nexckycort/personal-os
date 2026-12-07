@@ -11,6 +11,15 @@ versions may break compatibility).
 
 - One-line installer: `curl -fsSL https://raw.githubusercontent.com/nexckycort/personal-os/main/install.sh | bash`
   downloads and verifies the latest release binary and runs `pc install`.
+- `pc fs open` (`files.open`): open a file or folder inside the allowed roots
+  with its default application; executables, launchers and symlinks are refused.
+- `pc settings open|panels` (`settings.*`): open KDE System Settings on a panel
+  by id or by name in English or the session language.
+- `pc power profile` (`power.profile.get|set`): power-saver, balanced or
+  performance via power-profiles-daemon.
+- `pc power charge-limit` (`power.battery.charge_limit.get|set`): battery
+  charge thresholds; setting them needs an approval and polkit (pkexec).
+- Permissions `power.profile` and `power.battery`.
 
 ## [0.1.1] - 2026-12-07
 

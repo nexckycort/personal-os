@@ -18,6 +18,7 @@ import (
 	"github.com/nexckycort/personal-os/internal/capabilities/power"
 	"github.com/nexckycort/personal-os/internal/capabilities/processes"
 	"github.com/nexckycort/personal-os/internal/capabilities/services"
+	"github.com/nexckycort/personal-os/internal/capabilities/settings"
 	"github.com/nexckycort/personal-os/internal/capabilities/storage"
 	"github.com/nexckycort/personal-os/internal/capabilities/system"
 	"github.com/nexckycort/personal-os/internal/capabilities/windows"
@@ -46,6 +47,7 @@ func registerCapabilities(r *actions.Registry, d capabilities.Deps) {
 	desktop.Register(r, d)
 	bluetooth.Register(r, d)
 	files.Register(r, d)
+	settings.Register(r, d)
 	containers.Register(r, d)
 	workspace.Register(r, d)
 }

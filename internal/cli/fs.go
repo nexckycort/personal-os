@@ -168,7 +168,22 @@ func newFsCmd(app *App) *cobra.Command {
 			})
 		},
 	}
-	cmd.AddCommand(list, search, stat, mkdir, cp, mv, rename, trash, restore)
+	open := &cobra.Command{
+		Use: "open [path]", Short: "Open a file or folder with its default application (folders open in the file manager)",
+		Example: "  pc fs open ~/Downloads\n  pc fs open ~/Documents/report.pdf", Args: cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			p := "~/Downloads"
+			if len(args) == 1 {
+				p = args[0]
+			}
+			return RunAction(app, cmd, "files.open", files.PathInput{Path: p}, func(w io.Writer, o files.Opened) {
+				if !app.Quiet {
+					fmt.Fprintf(w, "opened %s\n", o.Path)
+				}
+			})
+		},
+	}
+	cmd.AddCommand(list, search, stat, open, mkdir, cp, mv, rename, trash, restore)
 	return cmd
 }
 

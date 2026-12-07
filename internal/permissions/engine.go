@@ -38,7 +38,7 @@ var Known = []string{
 	"workspace.read", "workspace.execute", "workspace.configure",
 	"automation.read", "automation.execute", "automation.configure",
 	"tasks.read", "tasks.cancel",
-	"power.lock", "power.suspend", "power.reboot", "power.shutdown",
+	"power.lock", "power.suspend", "power.reboot", "power.shutdown", "power.profile", "power.battery",
 	"audit.read",
 	"approvals.read", "approvals.resolve",
 	"permissions.read", "permissions.write",

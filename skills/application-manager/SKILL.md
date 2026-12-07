@@ -11,6 +11,7 @@ pc apps search <term> --json
 pc apps running --json
 pc apps open <app-id>        # launches via the desktop's native mechanism
 pc apps close <app-id>
+pc fs open ~/Downloads       # a folder in the file manager, or a file in its default app
 ```
 
 ## Procedure

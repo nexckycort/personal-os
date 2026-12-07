@@ -1,0 +1,98 @@
+The following modules are available:
+kcm_about-distro             - Información sobre este sistema
+kcm_access                   - Configurar las opciones de accesibilidad
+kcm_activities               - Las actividades le ayudan a centrarse en una determinada tarea
+kcm_animations               - Configurar la velocidad y el estilo de las animaciones
+kcm_audio_information        - Información de dispositivos de sonido
+kcm_autostart                - Aplicaciones que se inician automáticamente
+kcm_baloofile                - Configurar la búsqueda de archivos
+kcm_block_devices            - Dispositivos de bloques
+kcm_bluetooth                - Gestión de dispositivos Bluetooth
+kcm_bolt                     - Gestión de dispositivos Thunderbolt
+kcm_cellular_network         - Gestión de redes móviles
+kcm_clock                    - Fecha y hora
+kcm_colors                   - Escoger un esquema de color
+kcm_componentchooser         - Escoger las aplicaciones predeterminadas
+kcm_cpu                      - Información avanzada de la CPU
+kcm_cursortheme              - Escoger un tema de punteros para el ratón
+kcm_desktoppaths             - Ubicación de los archivos personales
+kcm_desktoptheme             - Escoger el estilo de Plasma
+kcm_device_automounter       - Configurar el montaje automático de discos y volúmenes
+kcm_edid                     - Datos extendidos de identificación de pantalla
+kcm_egl                      - Información sobre EGL
+kcm_energyinfo               - Estadísticas de consumo de energía
+kcm_feedback                 - Configurar las preferencias de los comentarios del usuario
+kcm_filetypes                - Configurar las asociaciones de archivos
+kcm_firewall                 - Controle las reglas de su red
+kcm_firmware_security        - Información sobre seguridad del firmware
+kcm_fontinst                 - Instalación, gestión y vista previa de tipos de letra
+kcm_fonts                    - Configurar los tipos de letra de la interfaz de usuario
+kcm_gamecontroller           - Probar y configurar mandos de juego
+kcm_glx                      - Información sobre GLX
+kcm_icons                    - Escoger un tema de iconos
+kcm_interrupts               - Información sobre interrupciones
+kcm_kaccounts                - Configurar sus cuentas de internet, como Google, Live, Owncloud
+kcm_kded                     - Configurar los servicios en segundo plano
+kcm_keyboard                 - Hardware y distribución del teclado
+kcm_keys                     - Configurar los atajos de teclado
+kcm_kscreen                  - Gestión y configuración de monitores y pantallas
+kcm_kwallet5                 - Configuración de la cartera de KDE
+kcm_kwin_effects             - Configurar las preferencias del compositor para los efectos del escritorio
+kcm_kwin_scripts             - Gestión de guiones de KWin
+kcm_kwin_virtualdesktops     - Configurar la navegación, el número y la disposición de los escritorios virtuales
+kcm_kwindecoration           - Configurar las barras de título y los bordes de las ventanas
+kcm_kwinoptions              - Configurar las acciones y el comportamiento de las ventanas
+kcm_kwinrules                - Comportamiento de ventanas individuales
+kcm_kwinscreenedges          - Configurar las esquinas y los bordes activos de la pantalla
+kcm_kwinsupportinfo          - Información sobre el soporte de KWin
+kcm_kwintabbox               - Navegación a través de las ventanas
+kcm_kwintouchscreen          - Configurar los gestos de deslizamiento de la pantalla táctil
+kcm_kwinxwayland             - Seleccionar las teclas que estarán disponibles globalmente para las aplicaciones X11 heredadas
+kcm_landingpage              - Página de entrada con algunas preferencias básicas
+kcm_lookandfeel              - Escoger el aspecto visual global
+kcm_memory                   - Información sobre la memoria
+kcm_mobile_hotspot           - Puntos de acceso wifi
+kcm_mobile_power             - Configurar las preferencias de la gestión de energía
+kcm_mobile_wifi              - Preferencias de la red inalámbrica
+kcm_mobile_wired             - Preferencias de la red cableada
+kcm_mouse                    - Controles del ratón
+kcm_netpref                  - Configurar las preferencias de red genéricas
+kcm_network                  - Información sobre interfaces de red
+kcm_networkmanagement        - Editar las conexiones de red
+kcm_nightlight               - Ajustar la temperatura del color de la pantalla según la hora
+kcm_nighttime                - Configurar las horas del ciclo día-noche
+kcm_notifications            - Notificaciones y acciones de eventos
+kcm_opencl                   - Información sobre la API de OpenCL
+kcm_pci                      - Información sobre PCI
+kcm_plasmalogin              - Configurar el gestor de inicio de sesión
+kcm_plasmasearch             - Configurar las preferencias de búsqueda
+kcm_plymouth                 - Escoger la pantalla de arranque de Plymouth
+kcm_powerdevilprofilesconfig - Gestión de energía
+kcm_proxy                    - Configurar los servidores proxy que se usan
+kcm_pulseaudio               - Configurar los dispositivos de sonido y el volumen
+kcm_qtquicksettings          - No description available
+kcm_recentFiles              - Gestión de las preferencias del historial de la actividad de archivos
+kcm_regionandlang            - Preferencia de idiomas, formatos numérico, de moneda y de hora
+kcm_samba                    - Monitor del estado de Samba
+kcm_screenlocker             - Configurar el bloqueo de pantalla
+kcm_sensors                  - Sensores
+kcm_smserver                 - Inicio y cierre de sesión del escritorio
+kcm_solid_actions            - Gestionar las acciones disponibles para el usuario cuando conecta nuevos dispositivos
+kcm_soundtheme               - Seleccionar un tema de sonido para las notificaciones
+kcm_spellchecking            - Diccionarios y opciones del corrector ortográfico
+kcm_splashscreen             - Escoger un tema para la pantalla de bienvenida
+kcm_style                    - Configurar el estilo y el comportamiento de las aplicaciones
+kcm_tablet                   - Configurar tabletas y lápices de dibujo
+kcm_touchpad                 - Preferencias del panel táctil
+kcm_touchscreen              - No description available
+kcm_usb                      - Dispositivos USB conectados a este equipo
+kcm_users                    - Gestión de las cuentas de usuario
+kcm_vaapi                    - Información sobre la API de aceleración de vídeo (VA-API)
+kcm_virtualkeyboard          - Seleccionar el teclado virtual que se debe usar
+kcm_vulkan                   - Información de la API de gráficos Vulkan
+kcm_wallpaper                - Configurar el fondo de escritorio
+kcm_wayland                  - Información sobre el compositor de Wayland
+kcm_webshortcuts             - Configurar las palabras clave de búsqueda web
+kcm_workspace                - Configurar el comportamiento general del espacio de trabajo
+kcm_xserver                  - Información sobre el servidor X
+
