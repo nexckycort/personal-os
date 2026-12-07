@@ -28,6 +28,23 @@ permissions, approvals for dangerous actions and an audit log.
 
 ## Install
 
+### Quick install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/nexckycort/personal-os/main/install.sh | bash
+```
+
+[`install.sh`](install.sh) downloads the latest release binary for your
+architecture (x86_64 or aarch64), verifies it against `checksums.txt`, installs
+it to `~/.local/bin/pc` and runs `pc install` (systemd user units, XDG
+directories). It never uses sudo and does not enable the daemon; start it with
+`pc daemon start` or `pc daemon enable`. Update later with `pc upgrade`.
+
+Options go in the environment of `bash`, e.g.
+`curl -fsSL …/install.sh | PC_VERSION=v0.1.1 bash`: `PC_VERSION` (a specific
+release), `PC_INSTALL_DIR` (default `~/.local/bin`), `PC_NO_SETUP=1` (binary
+only) and `PC_NO_SYSTEMD=1`.
+
 ### From a release
 
 Every pushed `v*` tag publishes a release built by GoReleaser on

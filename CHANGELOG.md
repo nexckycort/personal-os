@@ -7,6 +7,11 @@ versions may break compatibility).
 
 ## [Unreleased]
 
+### Added
+
+- One-line installer: `curl -fsSL https://raw.githubusercontent.com/nexckycort/personal-os/main/install.sh | bash`
+  downloads and verifies the latest release binary and runs `pc install`.
+
 ## [0.1.1] - 2026-12-07
 
 ### Added

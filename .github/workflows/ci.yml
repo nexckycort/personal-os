@@ -60,11 +60,13 @@ jobs:
       - run: bun run build
 
   hygiene:
-    name: File size limit
+    name: File size limit and shell scripts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - run: .githooks/check-staged-size --all
+      - name: shellcheck (install.sh, git hooks)
+        run: shellcheck -s bash -x install.sh .githooks/*
 
   build:
     name: Build dist/pc
