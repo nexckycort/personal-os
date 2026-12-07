@@ -96,6 +96,7 @@ Next steps:
   pc status                  # check it works
   pc dash start && pc dash open   # optional web dashboard
   pc mcp install codex       # optional: register the MCP server with Codex
+  pc mcp install claude      # optional: register the MCP server with Claude Code
   pc skill install           # optional: install agent skills
   pc completion zsh > "${fpath[1]}/_pc"   # optional: shell completion
 `)

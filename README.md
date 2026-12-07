@@ -18,7 +18,7 @@ It ships as a single binary, `pc`:
 | CLI | `pc status`, `pc sys memory`, … | Human/script client |
 | Daemon | `pc daemon serve` | Owns the Action Registry, permissions, SQLite, Linux adapters |
 | Dashboard | `pc dash serve` | Optional web UI/PWA (independent process) |
-| MCP | `pc mcp serve` | MCP stdio server for AI agents (Codex, …) |
+| MCP | `pc mcp serve` | MCP stdio server for AI agents (Codex, Claude Code, …) |
 
 Everything works offline, without Docker, without cloud services and without
 any runtime besides the binary. Clients talk to the daemon over HTTP on a
@@ -108,6 +108,40 @@ then answer `CAPABILITY_UNAVAILABLE`.
 
 Without systemd you can always run the processes in the foreground:
 `pc daemon serve`, `pc dash serve`, `pc mcp serve`.
+
+## Use with AI agents (MCP)
+
+Install `pc`, start the daemon and register the MCP server in your agent:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/nexckycort/personal-os/main/install.sh | bash
+pc daemon enable && pc daemon start
+
+pc mcp install codex      # Codex: codex mcp add personal-os -- ~/.local/bin/pc mcp serve
+pc mcp install claude     # Claude Code (all projects): claude mcp add --scope user personal-os -- ~/.local/bin/pc mcp serve
+pc skill install          # optional: Agent Skills that teach agents the pc commands
+```
+
+Each `install` shows the config change and asks first (`--yes` skips the
+prompt). Other MCP clients: `pc mcp config --client generic` prints the
+`mcpServers` JSON. Verify with `codex mcp get personal-os` or
+`claude mcp get personal-os` (or `/mcp` inside Claude Code).
+
+Agents start with **read-only** permissions. Grant writes from a terminal, one
+by one, and see what is exposed with `pc mcp tools`:
+
+```sh
+pc permissions inspect mcp
+pc permissions grant mcp applications.launch   # open apps, folders, settings panels
+pc permissions grant mcp files.read            # with the above: pc fs open
+pc permissions grant mcp display.write         # brightness
+pc permissions grant mcp audio.write           # volume
+pc permissions grant mcp power.profile         # power profile
+```
+
+Dangerous actions (power off, packages, battery charge limit…) still need a
+human approval (`pc approvals approve <id>` or the dashboard); agents can never
+approve their own requests. See [docs/capabilities/mcp.md](docs/capabilities/mcp.md).
 
 ## Quickstart (MVP)
 

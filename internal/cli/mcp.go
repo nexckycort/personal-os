@@ -37,6 +37,29 @@ type MCPTool struct {
 	Reason        string   `json:"reason,omitempty"`
 }
 
+// mcpClient describes how an agent registers the MCP server.
+type mcpClient struct {
+	name, bin, file, verify, remove string
+	add                             func(pc string) []string
+	snippet                         func(pc string) string
+	// exists, when set, is an argv that succeeds if the server is already
+	// registered (claude mcp add refuses duplicates; codex overwrites).
+	exists []string
+}
+
+var mcpClients = map[string]mcpClient{
+	"codex": {
+		name: "Codex", bin: "codex", file: "~/.codex/config.toml",
+		verify: "codex mcp get personal-os", remove: "codex mcp remove personal-os",
+		add: mcp.CodexAddArgs, snippet: mcp.CodexSnippet,
+	},
+	"claude": {
+		name: "Claude Code", bin: "claude", file: "~/.claude.json (user scope)",
+		verify: "claude mcp get personal-os", remove: "claude mcp remove --scope user personal-os",
+		add: mcp.ClaudeAddArgs, snippet: mcp.ClaudeSnippet, exists: mcp.ClaudeGetArgs(),
+	},
+}
+
 func newMCPCmd(app *App) *cobra.Command {
 	cmd := &cobra.Command{Use: "mcp", Short: "Model Context Protocol server for AI agents"}
 
@@ -97,7 +120,7 @@ func newMCPCmd(app *App) *cobra.Command {
 	config := &cobra.Command{
 		Use:     "config",
 		Short:   "Print the configuration to register this MCP server in an agent",
-		Example: "  pc mcp config\n  pc mcp config --client generic",
+		Example: "  pc mcp config\n  pc mcp config --client claude\n  pc mcp config --client generic",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			pc, err := pcPath()
@@ -105,43 +128,54 @@ func newMCPCmd(app *App) *cobra.Command {
 				return err
 			}
 			var text string
-			switch clientName {
-			case "codex":
-				text = "# ~/.codex/config.toml\n" + mcp.CodexSnippet(pc) + "\n# or: " + mcp.ShellQuote(mcp.CodexAddArgs(pc)) + "\n"
-			case "generic", "json":
+			if c, ok := mcpClients[clientName]; ok {
+				text = "# " + c.file + "\n" + c.snippet(pc) + "\n# or: " + mcp.ShellQuote(c.add(pc)) + "\n"
+			} else if clientName == "generic" || clientName == "json" {
 				text = mcp.GenericSnippet(pc)
-			default:
-				return usageError("unknown --client %q (codex, generic)", clientName)
+			} else {
+				return usageError("unknown --client %q (codex, claude, generic)", clientName)
 			}
 			out := map[string]any{"client": clientName, "command": pc, "args": []string{"mcp", "serve"}, "snippet": text}
 			return app.Output(out, func(w io.Writer) { fmt.Fprint(w, text) })
 		},
 	}
-	config.Flags().StringVar(&clientName, "client", "codex", "agent client: codex or generic")
+	config.Flags().StringVar(&clientName, "client", "codex", "agent client: codex, claude or generic")
 
 	var yes bool
 	install := &cobra.Command{
-		Use:   "install codex",
-		Short: "Register the MCP server in Codex (asks for confirmation)",
-		Long: "Runs the official `codex mcp add personal-os -- <pc> mcp serve`, which edits Codex's config.toml.\n" +
+		Use:   "install <codex|claude>",
+		Short: "Register the MCP server in Codex or Claude Code (asks for confirmation)",
+		Long: "Runs the agent's official command, which edits its configuration:\n" +
+			"  codex:  codex mcp add personal-os -- <pc> mcp serve                 (~/.codex/config.toml)\n" +
+			"  claude: claude mcp add --scope user personal-os -- <pc> mcp serve   (~/.claude.json, all projects)\n" +
 			"The exact change is shown first and requires confirmation. --yes only skips this prompt; it does not\n" +
 			"change any Personal OS permission (the MCP client still gets the read-only defaults).",
-		Example:   "  pc mcp install codex\n  pc mcp install codex --yes",
+		Example:   "  pc mcp install codex\n  pc mcp install claude\n  pc mcp install claude --yes",
 		Args:      cobra.ExactArgs(1),
-		ValidArgs: []string{"codex"},
+		ValidArgs: []string{"codex", "claude"},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if args[0] != "codex" {
-				return usageError("only `codex` is supported; use `pc mcp config --client generic` for other agents")
+			c, ok := mcpClients[args[0]]
+			if !ok {
+				return usageError("unknown agent %q: use codex or claude (or `pc mcp config --client generic` for others)", args[0])
 			}
-			if _, err := exec.LookPath("codex"); err != nil {
-				return &exitError{code: ExitUnavailable, err: errors.New("codex is not installed (not found in PATH)")}
+			if _, err := exec.LookPath(c.bin); err != nil {
+				return &exitError{code: ExitUnavailable, err: fmt.Errorf("%s is not installed (%s not found in PATH)", c.name, c.bin)}
 			}
 			pc, err := pcPath()
 			if err != nil {
 				return err
 			}
-			argv := mcp.CodexAddArgs(pc)
-			fmt.Fprintf(app.Stderr, "This will run:\n  %s\nwhich adds to Codex's config.toml:\n%s\n", mcp.ShellQuote(argv), indentText(mcp.CodexSnippet(pc)))
+			ctx, cancel := context.WithTimeout(cmd.Context(), app.Timeout)
+			defer cancel()
+			result := map[string]any{"client": args[0], "command": c.add(pc)}
+			if c.exists != nil && exec.CommandContext(ctx, c.exists[0], c.exists[1:]...).Run() == nil {
+				result["installed"], result["already_registered"] = true, true
+				return app.Output(result, func(w io.Writer) {
+					fmt.Fprintf(w, "personal-os is already registered in %s (check: %s; replace: %s)\n", c.name, c.verify, c.remove)
+				})
+			}
+			argv := c.add(pc)
+			fmt.Fprintf(app.Stderr, "This will run:\n  %s\nwhich adds to %s:\n%s\n", mcp.ShellQuote(argv), c.file, indentText(c.snippet(pc)))
 			if !yes {
 				if !isTerminal(app.Stdin) {
 					return &exitError{code: ExitApproval, err: errors.New("confirmation required: re-run in a terminal or pass --yes")}
@@ -152,16 +186,14 @@ func newMCPCmd(app *App) *cobra.Command {
 					return &exitError{code: ExitApproval, err: errors.New("cancelled")}
 				}
 			}
-			ctx, cancel := context.WithTimeout(cmd.Context(), app.Timeout)
-			defer cancel()
-			c := exec.CommandContext(ctx, argv[0], argv[1:]...)
-			c.Stdout, c.Stderr = app.Stderr, app.Stderr
-			if err := c.Run(); err != nil {
-				return fmt.Errorf("codex mcp add failed: %w", err)
+			x := exec.CommandContext(ctx, argv[0], argv[1:]...)
+			x.Stdout, x.Stderr = app.Stderr, app.Stderr
+			if err := x.Run(); err != nil {
+				return fmt.Errorf("%s failed: %w", strings.Join(argv[:3], " "), err)
 			}
-			out := map[string]any{"client": "codex", "installed": true, "command": argv}
-			return app.Output(out, func(w io.Writer) {
-				fmt.Fprintln(w, "Registered personal-os in Codex. Verify with: codex mcp get personal-os")
+			result["installed"] = true
+			return app.Output(result, func(w io.Writer) {
+				fmt.Fprintf(w, "Registered personal-os in %s. Verify with: %s\n", c.name, c.verify)
 			})
 		},
 	}

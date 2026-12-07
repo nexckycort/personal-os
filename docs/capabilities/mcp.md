@@ -63,13 +63,18 @@ server restart; request again.
 the user from a terminal: `pc permissions grant mcp audio.write`. `pc mcp tools` shows
 every action, its tool name and whether it is exposed, with the missing grants.
 
-## Registering in Codex
+## Registering in Codex and Claude Code
 
-Verified with codex-cli 0.174.0:
+Both use the agent's official command after showing the change and asking for
+confirmation (`--yes` only skips that prompt; it grants no permission).
+
+### Codex
+
+Verified with codex-cli 0.174.0 in a temporary `CODEX_HOME`:
 
 ```sh
 pc mcp config                 # prints the snippet below
-pc mcp install codex          # runs `codex mcp add personal-os -- <pc> mcp serve` after confirmation
+pc mcp install codex          # runs `codex mcp add personal-os -- <pc> mcp serve`
 ```
 
 ```toml
@@ -78,8 +83,39 @@ command = "/home/<user>/.local/bin/pc"
 args = ["mcp", "serve"]
 ```
 
-`--yes` only skips the confirmation prompt for this config edit. Codex honours
-`CODEX_HOME`. Other clients: `pc mcp config --client generic` (JSON `mcpServers` shape).
+`codex mcp add` overwrites an existing entry, so re-running updates the path.
+
+### Claude Code
+
+Verified with Claude Code 2.1.337 in a temporary `CLAUDE_CONFIG_DIR`:
+
+```sh
+pc mcp config --client claude # prints the snippet below
+pc mcp install claude         # runs `claude mcp add --scope user personal-os -- <pc> mcp serve`
+```
+
+User scope makes the server available in every project; `~/.claude.json` gets:
+
+```json
+{
+  "mcpServers": {
+    "personal-os": {
+      "type": "stdio",
+      "command": "/home/<user>/.local/bin/pc",
+      "args": ["mcp", "serve"],
+      "env": {}
+    }
+  }
+}
+```
+
+`claude mcp add` refuses duplicates, so `pc mcp install claude` first runs
+`claude mcp get personal-os` and leaves an existing entry untouched (replace it
+with `claude mcp remove --scope user personal-os`).
+
+### Other clients
+
+`pc mcp config --client generic` prints the common JSON `mcpServers` shape.
 
 ## Agent Skills (`pc skill ...`)
 

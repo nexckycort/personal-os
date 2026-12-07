@@ -7,6 +7,12 @@ versions may break compatibility).
 
 ## [Unreleased]
 
+### Added
+
+- `pc mcp install claude` registers the MCP server in Claude Code (user scope)
+  with `claude mcp add`, after confirmation; `pc mcp config --client claude`
+  prints the `~/.claude.json` entry. README documents agent setup.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

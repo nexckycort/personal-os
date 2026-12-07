@@ -73,6 +73,7 @@ dispatcher → system capability → /proc` — **done** (integration test).
 | Approval workflow for agents (`personal_os_execute_approved`, agents never approve) | done | e2e test |
 | Agent-specific permissions (`mcp` kind, read-only defaults, grants) | done | tests |
 | Codex config (`pc mcp config`, `pc mcp install codex` via `codex mcp add`) | done | verified against codex-cli 0.174.0 in a temp CODEX_HOME |
+| Claude Code config (`pc mcp install claude` via `claude mcp add --scope user`) | done | verified against Claude Code 2.1.337 in a temp CLAUDE_CONFIG_DIR |
 | Agent Skills (16, embedded) + `pc skill` install/status | done | temp-dir install tests |
 
 ## Phase 5 — Dashboard — **done locally** (browser/PWA not visually verified)
