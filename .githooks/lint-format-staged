@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Formats and lints the staged files:
+#
+# - Go: `golangci-lint fmt` (gofmt + goimports) on the staged .go files, then
+#   `golangci-lint run` on their packages, with the repo's .golangci.yml.
+# - Dashboard: `bun lint --staged --fix` and `bun fmt --staged` from inside
+#   apps/dashboard so they pick up its .oxlintrc.json / .oxfmtrc.json. Lint
+#   runs first so the formatter has the last word.
+#
+# - Formatted files are re-staged. Files that also have unstaged edits are
+#   refused, so partial staging is never mixed into the commit.
+# - Bypass in an emergency with `git commit --no-verify`.
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+source .githooks/lib.sh
+
+failed=0
+
+go_files=()
+while IFS= read -r -d '' f; do go_files+=("$f"); done < <(staged_files '*.go')
+
+if ((${#go_files[@]})); then
+  partial=()
+  while IFS= read -r -d '' f; do partial+=("$f"); done < <(git diff --name-only -z -- "${go_files[@]}")
+  if ((${#partial[@]})); then
+    printf >&2 'pre-commit: these Go files have unstaged changes; stage or stash them first:\n'
+    printf >&2 '  %s\n' "${partial[@]}"
+    exit 1
+  fi
+
+  echo "fmt: ${#go_files[@]} Go file(s)"
+  golangci fmt "${go_files[@]}" || failed=1
+  git add -- "${go_files[@]}"
+
+  # Lint whole packages: most analyzers need the full package.
+  mapfile -t pkgs < <(printf '%s\n' "${go_files[@]}" | xargs -n1 dirname | sort -u | sed 's#^#./#')
+  echo "lint: ${pkgs[*]}"
+  golangci run "${pkgs[@]}" || failed=1
+fi
+
+dir=apps/dashboard
+if ! git diff --cached --quiet --diff-filter=ACM -- "$dir"; then
+  echo "lint: $dir"
+  (cd "$dir" && bun lint --staged --fix --max-warnings=0) || failed=1
+
+  echo "fmt: $dir"
+  (cd "$dir" && bun fmt --staged) || failed=1
+fi
+
+if ((failed)); then
+  echo >&2 "pre-commit: lint/format problems remain in staged files. Fix them and commit again."
+  exit 1
+fi

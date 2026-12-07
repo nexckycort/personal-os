@@ -21,8 +21,9 @@ architecture and how to add a capability — it applies to humans too.
 | `make dev` | build and run the daemon in the foreground |
 | `make test` | `go test -race ./...` + dashboard typecheck/tests |
 | `make test-integration` | daemon lifecycle tests (`-tags integration`) |
-| `make lint` | golangci-lint (pinned) + format check |
-| `make fmt` | apply gofmt/goimports via golangci-lint |
+| `make hooks` | enable the git hooks in `.githooks` (run once after cloning) |
+| `make lint` | golangci-lint (pinned) + format check, dashboard `bun lint`/`bun fmt --check`, file-size limit |
+| `make fmt` | apply gofmt/goimports (golangci-lint) and `bun fmt` |
 | `make vuln` | govulncheck |
 | `make generate` | regenerate OpenAPI, JSON Schemas and TS types |
 
@@ -55,3 +56,22 @@ regenerated with `make generate` and committed; CI fails when they are stale.
 
 By contributing you agree that your contributions are licensed under the
 [MIT License](LICENSE).
+
+## Git hooks
+
+Run `make hooks` once after cloning (it sets `core.hooksPath` to `.githooks`).
+
+- **pre-commit**
+  - `check-staged-size`: rejects staged text files over 5000 tokens (~20 KB).
+    Generated files marked `linguist-generated` in `.gitattributes` are exempt.
+    Split big files by responsibility instead (same package for Go).
+  - `lint-format-staged`: `golangci-lint fmt` + `golangci-lint run` on the
+    staged Go files and their packages; `bun lint --staged --fix` and
+    `bun fmt --staged` in `apps/dashboard`. Fixed files are re-staged; files
+    with unstaged edits are refused.
+  - `typecheck-staged`: `go build ./...` + `go vet` on touched packages;
+    `bun run typecheck` for the dashboard.
+- **commit-msg**: rejects AI-assistant attribution (co-author trailers or
+  "Generated with" footers naming Claude/Anthropic).
+
+Bypass once with `git commit --no-verify`; CI runs the same checks anyway.

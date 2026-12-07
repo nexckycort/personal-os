@@ -1,0 +1,54 @@
+{
+  "ignorePatterns": [
+    "dist",
+    "node_modules",
+    "bun.lock",
+    "*.tsbuildinfo",
+    "src/api/types.gen.ts"
+  ],
+  "plugins": ["eslint", "oxc", "react", "unicorn", "typescript"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "rules": {
+    "eslint/no-debugger": "error",
+    "eslint/no-duplicate-imports": "error",
+    "eslint/no-shadow": "warn",
+    "eslint/no-underscore-dangle": [
+      "warn",
+      {
+        "allow": ["_tag"]
+      }
+    ],
+    "typescript/array-type": [
+      "warn",
+      {
+        "default": "array"
+      }
+    ],
+    "typescript/consistent-type-assertions": [
+      "warn",
+      {
+        "assertionStyle": "as",
+        "objectLiteralTypeAssertions": "allow"
+      }
+    ],
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-extra-non-null-assertion": "error",
+    "typescript/no-wrapper-object-types": "error",
+    "oxc/no-map-spread": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    "react-in-jsx-scope": "off",
+    "react-hooks/exhaustive-deps": "warn"
+  },
+  "overrides": [],
+  "options": {
+    "reportUnusedDisableDirectives": "error",
+    "typeAware": true,
+    "typeCheck": false
+  }
+}

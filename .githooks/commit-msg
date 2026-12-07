@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Rejects AI-assistant attribution in commit messages: co-author trailers and
+# "Generated with ..." footers naming Claude/Anthropic. Commits are authored by
+# the people who make them.
+#
+# - Bypass in an emergency with `git commit --no-verify`.
+
+set -euo pipefail
+
+msg_file=$1
+
+# Ignore the comment lines git adds to the editor template.
+if matches=$(grep -v '^#' "$msg_file" | grep -inE \
+  '^co-authored-by:.*(claude|anthropic)|generated (with|by) .*(claude|anthropic)|noreply@anthropic\.com'); then
+  cat >&2 <<MSG
+commit-msg: remove AI attribution from the commit message:
+
+$(printf '  %s\n' "$matches")
+MSG
+  exit 1
+fi

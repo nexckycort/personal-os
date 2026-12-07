@@ -19,7 +19,7 @@ self.addEventListener("fetch", (event) => {
       const hit = await cache.match(event.request);
       if (hit) return hit;
       const res = await fetch(event.request);
-      if (res.ok && res.type === "basic") cache.put(event.request, res.clone());
+      if (res.ok && res.type === "basic") void cache.put(event.request, res.clone());
       return res;
     }),
   );

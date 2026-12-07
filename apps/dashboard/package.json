@@ -1,14 +1,17 @@
 {
   "name": "personal-os-dashboard",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && touch ../../internal/dashboard/web/dist/.gitkeep",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint:fix": "bun lint --fix",
+    "fmt:fix": "bun fmt",
+    "check": "bun lint --max-warnings=0 && bun fmt --check"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.6",

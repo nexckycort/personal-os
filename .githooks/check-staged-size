@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Rejects staged files larger than MAX_TOKENS (tokens ≈ bytes / 4).
+#
+# - Only checks what's staged: sizes come from the index, not the working tree.
+#   With --all it checks every tracked file instead (used by CI).
+# - Skips deletions, binary files and anything marked `linguist-generated` in
+#   .gitattributes (lockfiles, codegen). Add new generated paths there.
+# - Bypass in an emergency with `git commit --no-verify`; CI still checks.
+
+set -euo pipefail
+
+MAX_TOKENS=5000
+MAX_BYTES=$((MAX_TOKENS * 4))
+
+candidates=()
+if [[ ${1:-} == --all ]]; then
+  # Text files only: git grep -I lists files that are not binary.
+  while IFS= read -r -d '' path; do
+    candidates+=("$path")
+  done < <(git grep -Ilz --cached '' -- .)
+  size() { stat -c %s "$1"; }
+else
+  # Text files that are added, copied or modified. Binary files show `-` counts.
+  while IFS= read -r -d '' record; do
+    [[ $record == -$'\t'-$'\t'* ]] && continue
+    candidates+=("${record#*$'\t'*$'\t'}")
+  done < <(git diff --cached --numstat --no-renames --diff-filter=ACM -z)
+  size() { git cat-file -s ":$1"; }
+fi
+
+((${#candidates[@]})) || exit 0
+
+# Drop files marked as generated (reads .gitattributes from the index).
+declare -A generated=()
+while IFS= read -r -d '' path && IFS= read -r -d '' _attr && IFS= read -r -d '' value; do
+  [[ $value == set || $value == true ]] && generated[$path]=1
+done < <(printf '%s\0' "${candidates[@]}" | git check-attr --cached --stdin -z linguist-generated)
+
+offenders=()
+for path in "${candidates[@]}"; do
+  [[ -n ${generated[$path]:-} ]] && continue
+  bytes=$(size "$path")
+  if ((bytes > MAX_BYTES)); then
+    offenders+=("$(printf '%6d tokens  %s' $(((bytes + 3) / 4)) "$path")")
+  fi
+done
+
+((${#offenders[@]})) || exit 0
+
+cat >&2 <<MSG
+check-size: ${#offenders[@]} file(s) exceed ${MAX_TOKENS} tokens (bytes / 4, max ${MAX_BYTES} bytes):
+
+$(printf '  %s\n' "${offenders[@]}")
+
+Split each file into smaller ones before committing:
+
+  1. Find the seams. Group the code by responsibility: types, constructor and
+     lifecycle, persistence, execution, HTTP handlers, parsing, helpers.
+  2. Go: move each group into its own file in the same package and directory,
+     named after what it holds (engine.go -> engine.go, run.go, store.go).
+     Same package means no import changes.
+     TypeScript: move it next to the original (kebab-case) and keep the
+     original path as the public entry point, re-exporting the pieces.
+  3. Run \`make lint test\` (or \`bun run check && bun run typecheck\` in
+     apps/dashboard) to confirm nothing broke.
+  4. Aim for each new file to stay well under ${MAX_TOKENS} tokens (~$((MAX_BYTES / 1000)) KB);
+     don't just move the excess into one more oversized file.
+  5. Stage the new files and the trimmed original, then commit again.
+
+If the file is generated (lockfile, codegen), don't split it: mark it in
+.gitattributes with \`linguist-generated=true\` instead.
+MSG
+exit 1

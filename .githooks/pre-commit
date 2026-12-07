@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs the staged-file checks in order; any failure aborts the commit.
+#
+# - check-staged-size: rejects files over the token limit (~20 KB).
+# - lint-format-staged: formats and lints staged Go files and dashboard files.
+# - typecheck-staged: builds/vets Go and type-checks the dashboard, after
+#   lint/format fixed them.
+
+set -euo pipefail
+
+hooks_dir=$(dirname "${BASH_SOURCE[0]}")
+
+# In a linked worktree git runs hooks with GIT_DIR set. Without GIT_WORK_TREE,
+# every git call made from a subfolder then takes that subfolder for the
+# repository root, and `bun lint --staged` looks its files up under it.
+GIT_WORK_TREE=$(git rev-parse --show-toplevel)
+export GIT_WORK_TREE
+
+"$hooks_dir/check-staged-size"
+"$hooks_dir/lint-format-staged"
+"$hooks_dir/typecheck-staged"

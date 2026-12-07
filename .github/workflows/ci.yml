@@ -49,9 +49,18 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - name: Lint and format check
+        run: bun run check
       - run: bun run typecheck
       - run: bun run test
       - run: bun run build
+
+  hygiene:
+    name: File size limit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: .githooks/check-staged-size --all
 
   build:
     name: Build dist/pc

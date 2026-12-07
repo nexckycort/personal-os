@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Type-checks what the staged files touch:
+#
+# - Go: `go build ./...` (the whole module, since dependents of a changed
+#   package must still compile) and `go vet` on the touched packages.
+# - Dashboard: `bun run typecheck` when apps/dashboard has staged files.
+#
+# - Bypass in an emergency with `git commit --no-verify`.
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+source .githooks/lib.sh
+
+failed=0
+
+if ! git diff --cached --quiet --diff-filter=ACMD -- '*.go' go.mod go.sum; then
+  echo "typecheck: go build ./..."
+  go build ./... || failed=1
+
+  mapfile -t pkgs < <(git diff --cached --name-only --diff-filter=ACM -- '*.go' | xargs -r -n1 dirname | sort -u | sed 's#^#./#')
+  if ((${#pkgs[@]})); then
+    echo "vet: ${pkgs[*]}"
+    go vet "${pkgs[@]}" || failed=1
+  fi
+fi
+
+dir=apps/dashboard
+if ! git diff --cached --quiet --diff-filter=ACM -- "$dir"; then
+  echo "typecheck: $dir"
+  (cd "$dir" && bun run typecheck) || failed=1
+fi
+
+if ((failed)); then
+  echo >&2 "pre-commit: build/type errors in the touched code. Fix them and commit again."
+  exit 1
+fi
