@@ -3,7 +3,6 @@
 [![CI](https://github.com/nexckycort/personal-os/actions/workflows/ci.yml/badge.svg)](https://github.com/nexckycort/personal-os/actions/workflows/ci.yml)
 [![Lint](https://github.com/nexckycort/personal-os/actions/workflows/lint.yml/badge.svg)](https://github.com/nexckycort/personal-os/actions/workflows/lint.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/nexckycort/personal-os.svg)](https://pkg.go.dev/github.com/nexckycort/personal-os)
-[![Go Report Card](https://goreportcard.com/badge/github.com/nexckycort/personal-os)](https://goreportcard.com/report/github.com/nexckycort/personal-os)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Personal OS is a local-first, AI-first programmable layer over Linux (Arch
