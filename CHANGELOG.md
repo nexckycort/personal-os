@@ -7,6 +7,29 @@ versions may break compatibility).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-07
+
+### Added
+
+- `pc upgrade` updates `pc` from GitHub Releases: it downloads the binary for
+  this platform (latest stable release or `--version`), verifies its SHA-256
+  against `checksums.txt`, atomically replaces the installed binary and
+  restarts running services. `--check` only reports; development builds
+  require `--force`.
+- Every `v*` tag release publishes the bare `pc_<version>_linux_<arch>`
+  binaries (amd64, arm64) next to the tar.gz archives.
+- Git hooks in `.githooks` (file size limit, Go and dashboard lint/format,
+  typecheck, commit message checks), enabled by `bun install` at the root.
+
+### Changed
+
+- `pc upgrade` installs a local build only with `--local`
+  (`./dist/pc upgrade --local`).
+- The repository is a Bun workspace; the dashboard app moved to `apps/dash`
+  (package `@personal-os/dash`) and the lockfile to the root.
+- Dependencies reduced and updated: own JSON Schema and MCP implementations
+  replace google/jsonschema-go and the MCP Go SDK.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added
@@ -37,7 +60,7 @@ versions may break compatibility).
   detector, integration tests, lint, govulncheck, CodeQL), Dependabot,
   GoReleaser, MIT license and contribution/security policies.
 
-[Unreleased]: https://github.com/nexckycort/personal-os/commits/main
 
-[Unreleased]: https://github.com/nexckycort/personal-os/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/nexckycort/personal-os/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/nexckycort/personal-os/releases/tag/v0.1.1
 [0.1.0]: https://github.com/nexckycort/personal-os/releases/tag/v0.1.0
