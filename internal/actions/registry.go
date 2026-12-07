@@ -16,9 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/jsonschema-go/jsonschema"
-
 	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/schema"
 )
 
 // Exec carries per-execution context into handlers.
@@ -75,7 +74,7 @@ type Action struct {
 	Def          Definition
 	inputSchema  json.RawMessage
 	outputSchema json.RawMessage
-	resolved     *jsonschema.Resolved
+	in           *schema.Schema
 	decode       func(json.RawMessage) (any, error)
 	run          handler
 }
@@ -147,21 +146,20 @@ func Register[I, O any](r *Registry, def Definition, fn func(ctx context.Context
 	if def.Name == "" {
 		def.Name = def.ID
 	}
-	in, err := jsonschema.For[I](nil)
+	in, err := schema.For[I](nil)
 	if err != nil {
 		panic(fmt.Sprintf("action %q: input schema: %v", def.ID, err))
 	}
 	// Reject unknown fields: inputs are strict contracts.
 	if in.Type == "object" && in.AdditionalProperties == nil {
-		in.AdditionalProperties = &jsonschema.Schema{Not: &jsonschema.Schema{}}
+		in.AdditionalProperties = schema.False()
 	}
-	out, err := jsonschema.For[O](nil)
+	out, err := schema.For[O](nil)
 	if err != nil {
 		panic(fmt.Sprintf("action %q: output schema: %v", def.ID, err))
 	}
-	resolved, err := in.Resolve(nil)
-	if err != nil {
-		panic(fmt.Sprintf("action %q: resolve schema: %v", def.ID, err))
+	if err := in.Check(); err != nil {
+		panic(fmt.Sprintf("action %q: input schema: %v", def.ID, err))
 	}
 	inJSON, _ := json.Marshal(in)
 	outJSON, _ := json.Marshal(out)
@@ -170,7 +168,7 @@ func Register[I, O any](r *Registry, def Definition, fn func(ctx context.Context
 		Def:          def,
 		inputSchema:  inJSON,
 		outputSchema: outJSON,
-		resolved:     resolved,
+		in:           in,
 	}
 	a.decode = func(raw json.RawMessage) (any, error) {
 		var v I
@@ -227,11 +225,10 @@ func NormalizeInput(raw json.RawMessage) (json.RawMessage, error) {
 
 // Validate checks the input against the JSON Schema and the Go type.
 func (a *Action) Validate(raw json.RawMessage) error {
-	var inst any
-	if err := json.Unmarshal(raw, &inst); err != nil {
-		return protocol.Errorf(protocol.CodeInvalidInput, "input is not valid JSON: %v", err)
+	if !json.Valid(raw) {
+		return protocol.Errorf(protocol.CodeInvalidInput, "input is not valid JSON")
 	}
-	if err := a.resolved.Validate(inst); err != nil {
+	if err := a.in.ValidateJSON(raw); err != nil {
 		return protocol.Errorf(protocol.CodeInvalidInput, "%v", err)
 	}
 	if _, err := a.decode(raw); err != nil {

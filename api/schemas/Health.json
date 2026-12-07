@@ -14,7 +14,8 @@
       "type": "integer"
     },
     "started_at": {
-      "type": "string"
+      "type": "string",
+      "format": "date-time"
     },
     "uptime_seconds": {
       "type": "integer"

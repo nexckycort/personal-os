@@ -5,9 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"time"
-
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/nexckycort/personal-os/internal/client"
 )
@@ -25,8 +24,7 @@ func ServeStdio(ctx context.Context, socket string, log *slog.Logger) error {
 	if _, err := c.Health(hctx); err != nil {
 		return fmt.Errorf("cannot start MCP server: %w", err)
 	}
-	s := New(c, log)
-	err := s.Run(ctx, &sdk.StdioTransport{}, 30*time.Second)
+	err := New(c, log).Serve(ctx, os.Stdin, os.Stdout, 30*time.Second)
 	if ctx.Err() != nil {
 		return nil
 	}

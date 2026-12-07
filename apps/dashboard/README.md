@@ -8,7 +8,7 @@ files itself (`pc dash serve`).
 ```sh
 bun install --frozen-lockfile
 bun run build       # tsc --noEmit + vite build → internal/dashboard/web/dist
-bun run test        # vitest (jsdom)
+bun run test        # vitest (happy-dom)
 bun run typecheck
 ```
 

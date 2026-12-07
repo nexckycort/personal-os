@@ -5,7 +5,8 @@
       "type": "integer"
     },
     "time": {
-      "type": "string"
+      "type": "string",
+      "format": "date-time"
     },
     "request_id": {
       "type": "string"

@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"encoding/json"
 	"net"
 	"net/http"
 	"os"
@@ -8,8 +9,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/nexckycort/personal-os/internal/client"
 	"github.com/nexckycort/personal-os/internal/config"
@@ -52,31 +51,27 @@ func TestEndToEnd(t *testing.T) {
 	go srv.Serve(ln)
 	defer srv.Close()
 
-	s := New(client.New(sock, time.Minute), quiet)
-	cs := connect(t, s)
+	c := startServer(t, New(client.New(sock, time.Minute), quiet))
+	c.initialize()
 
-	lt, err := cs.ListTools(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
 	var names []string
-	for _, tl := range lt.Tools {
+	for _, tl := range c.listTools() {
 		names = append(names, tl.Name)
 	}
 	if !strings.Contains(strings.Join(names, ","), "system_memory") {
 		t.Fatalf("system_memory missing from %v", names)
 	}
-	res, err := cs.CallTool(ctx, &sdk.CallToolParams{Name: "system_memory", Arguments: map[string]any{}})
-	if err != nil || res.IsError {
-		t.Fatalf("call: %v %+v", err, res)
+	res := c.callTool("system_memory", map[string]any{})
+	if res.IsError {
+		t.Fatalf("call: %+v", res)
 	}
-	m, ok := res.StructuredContent.(map[string]any)
-	if !ok || m["total_bytes"] == nil {
-		t.Fatalf("structured content = %#v", res.StructuredContent)
+	var m map[string]any
+	if err := json.Unmarshal(res.StructuredContent, &m); err != nil || m["total_bytes"] == nil {
+		t.Fatalf("structured content = %s", res.StructuredContent)
 	}
 	// Invalid input is reported as a tool error, not a protocol error.
-	res, err = cs.CallTool(ctx, &sdk.CallToolParams{Name: "system_memory", Arguments: map[string]any{"bogus": 1}})
-	if err != nil || !res.IsError || !strings.Contains(res.Content[0].(*sdk.TextContent).Text, "INVALID_INPUT") {
-		t.Fatalf("invalid input: %v %+v", err, res)
+	res = c.callTool("system_memory", map[string]any{"bogus": 1})
+	if !res.IsError || !strings.Contains(res.Content[0].Text, "INVALID_INPUT") {
+		t.Fatalf("invalid input: %+v", res)
 	}
 }

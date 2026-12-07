@@ -17,13 +17,13 @@ import {
   SquareTerminal,
   Volume2,
   Workflow,
-  type LucideIcon,
-} from "lucide-react";
+  type Icon,
+} from "../components/icons";
 
 export interface Section {
   path: string;
   title: string;
-  icon: LucideIcon;
+  icon: Icon;
   /** Action categories shown on generic pages. */
   categories?: string[];
   /** Read-only actions without required input that load automatically. */

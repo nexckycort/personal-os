@@ -16,10 +16,12 @@
       "description": "send as X-CSRF-Token on unsafe requests; keep in memory only"
     },
     "created_at": {
-      "type": "string"
+      "type": "string",
+      "format": "date-time"
     },
     "expires_at": {
-      "type": "string"
+      "type": "string",
+      "format": "date-time"
     }
   },
   "title": "SessionInfo",

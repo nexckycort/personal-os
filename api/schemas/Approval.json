@@ -23,10 +23,12 @@
       "type": "string"
     },
     "created_at": {
-      "type": "string"
+      "type": "string",
+      "format": "date-time"
     },
     "expires_at": {
-      "type": "string"
+      "type": "string",
+      "format": "date-time"
     },
     "resolved_by": {
       "type": "string"
@@ -35,7 +37,8 @@
       "type": [
         "null",
         "string"
-      ]
+      ],
+      "format": "date-time"
     },
     "risk": {
       "type": "string"

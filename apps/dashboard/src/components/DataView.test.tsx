@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { changeValue, click, getByLabelText, getByText, render } from "../test/dom";
 import { DataView, findRows, Table } from "./DataView";
 
 describe("DataView", () => {
@@ -10,8 +10,8 @@ describe("DataView", () => {
 
   it("renders objects as key/value pairs", () => {
     render(<DataView data={{ hostname: "box", memory_total_bytes: 1024 }} />);
-    expect(screen.getByText("Hostname")).toBeTruthy();
-    expect(screen.getByText("1.0 KiB")).toBeTruthy();
+    expect(getByText("Hostname")).toBeTruthy();
+    expect(getByText("1.0 KiB")).toBeTruthy();
   });
 
   it("filters and sorts tables", () => {
@@ -21,10 +21,10 @@ describe("DataView", () => {
       { pid: 3, name: "bash", cpu_percent: 2 },
     ];
     const { container } = render(<Table rows={rows} />);
-    fireEvent.change(screen.getByLabelText("Filter rows"), { target: { value: "fire" } });
+    changeValue(getByLabelText("Filter rows"), "fire");
     expect(container.querySelectorAll("tbody tr").length).toBe(1);
-    fireEvent.change(screen.getByLabelText("Filter rows"), { target: { value: "" } });
-    fireEvent.click(screen.getByText("Cpu percent"));
+    changeValue(getByLabelText("Filter rows"), "");
+    click(getByText("Cpu percent"));
     const first = container.querySelector("tbody tr td");
     expect(first?.textContent).toBe("20");
   });

@@ -1,4 +1,4 @@
-import { AlertTriangle, Inbox, Loader2 } from "lucide-react";
+import { AlertTriangle, Inbox, Loader2 } from "./icons";
 import type { ReactNode } from "react";
 import { ApiError } from "../api/client";
 

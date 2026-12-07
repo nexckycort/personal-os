@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Lock, Moon, Volume2 } from "lucide-react";
+import { Lock, Moon, Volume2 } from "../components/icons";
 import { useHealth, useActionQuery, useExecute, useActionInfo, isUsable, useApprovals } from "../api/hooks";
 import { Table } from "../components/DataView";
 import { Badge, ErrorNote, Meter, Panel, Spinner, Stat, Unavailable } from "../components/ui";

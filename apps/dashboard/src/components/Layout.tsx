@@ -1,5 +1,5 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { Command, LogOut, Menu, X } from "lucide-react";
+import { Command, LogOut, Menu, X } from "./icons";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { useApprovals, useAudit, useHealth } from "../api/hooks";

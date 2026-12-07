@@ -722,6 +722,7 @@ components:
           type: "integer"
         started_at:
           type: "string"
+          format: "date-time"
         uptime_seconds:
           type: "integer"
       title: "Health"
@@ -775,6 +776,7 @@ components:
           "$ref": "#/components/schemas/ClientInfo"
         started_at:
           type: "string"
+          format: "date-time"
       title: "Info"
       required:
         - "version"
@@ -994,14 +996,17 @@ components:
           type: "string"
         created_at:
           type: "string"
+          format: "date-time"
         started_at:
           type:
             - "null"
             - "string"
+          format: "date-time"
         finished_at:
           type:
             - "null"
             - "string"
+          format: "date-time"
         result:
           description: "arbitrary JSON value"
         error:
@@ -1051,14 +1056,17 @@ components:
           type: "string"
         created_at:
           type: "string"
+          format: "date-time"
         expires_at:
           type: "string"
+          format: "date-time"
         resolved_by:
           type: "string"
         resolved_at:
           type:
             - "null"
             - "string"
+          format: "date-time"
         risk:
           type: "string"
         summary:
@@ -1096,6 +1104,7 @@ components:
           type: "integer"
         time:
           type: "string"
+          format: "date-time"
         request_id:
           type: "string"
         execution_id:
@@ -1156,6 +1165,7 @@ components:
           type: "string"
         time:
           type: "string"
+          format: "date-time"
         data:
           description: "arbitrary JSON value"
       title: "Event"
@@ -1175,6 +1185,7 @@ components:
           type: "string"
         created_at:
           type: "string"
+          format: "date-time"
       title: "Grant"
       required:
         - "subject"
@@ -1266,8 +1277,10 @@ components:
           description: "send as X-CSRF-Token on unsafe requests; keep in memory only"
         created_at:
           type: "string"
+          format: "date-time"
         expires_at:
           type: "string"
+          format: "date-time"
       title: "SessionInfo"
       required:
         - "id"

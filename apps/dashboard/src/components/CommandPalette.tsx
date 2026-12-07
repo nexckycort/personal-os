@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { Search } from "./icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useActions } from "../api/hooks";
 import { sections } from "../lib/sections";

@@ -13,8 +13,6 @@ import (
 	"sort"
 	"strings"
 
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-
 	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
@@ -70,14 +68,50 @@ func Description(a protocol.Action) string {
 	return b.String()
 }
 
+// Tool is an MCP tool definition (tools/list result entry).
+type Tool struct {
+	Name         string           `json:"name"`
+	Title        string           `json:"title,omitempty"`
+	Description  string           `json:"description,omitempty"`
+	InputSchema  json.RawMessage  `json:"inputSchema"`
+	OutputSchema json.RawMessage  `json:"outputSchema,omitempty"`
+	Annotations  *ToolAnnotations `json:"annotations,omitempty"`
+}
+
+// ToolAnnotations are behavioural hints for clients.
+type ToolAnnotations struct {
+	Title           string `json:"title,omitempty"`
+	ReadOnlyHint    bool   `json:"readOnlyHint,omitempty"`
+	DestructiveHint *bool  `json:"destructiveHint,omitempty"`
+	IdempotentHint  bool   `json:"idempotentHint,omitempty"`
+	OpenWorldHint   *bool  `json:"openWorldHint,omitempty"`
+}
+
+// Content is a text content block of a tool result.
+type Content struct {
+	Type string `json:"type"`
+	Text string `json:"text"`
+}
+
+// CallToolResult is the result of tools/call.
+type CallToolResult struct {
+	Content           []Content       `json:"content"`
+	StructuredContent json.RawMessage `json:"structuredContent,omitempty"`
+	IsError           bool            `json:"isError,omitempty"`
+}
+
+func textResult(text string, isError bool) *CallToolResult {
+	return &CallToolResult{Content: []Content{{Type: "text", Text: text}}, IsError: isError}
+}
+
 // ToolFor converts an action into an MCP tool definition.
-func ToolFor(a protocol.Action) *sdk.Tool {
-	t := &sdk.Tool{
+func ToolFor(a protocol.Action) *Tool {
+	t := &Tool{
 		Name:        ToolName(a.ID),
 		Title:       a.Name,
 		Description: Description(a),
 		InputSchema: schemaOrEmpty(a.InputSchema),
-		Annotations: &sdk.ToolAnnotations{
+		Annotations: &ToolAnnotations{
 			Title:          a.Name,
 			ReadOnlyHint:   a.Risk == protocol.RiskRead,
 			IdempotentHint: a.Idempotent,
@@ -96,7 +130,7 @@ func ToolFor(a protocol.Action) *sdk.Tool {
 	return t
 }
 
-func schemaOrEmpty(raw json.RawMessage) any {
+func schemaOrEmpty(raw json.RawMessage) json.RawMessage {
 	if isObjectSchema(raw) {
 		return raw
 	}
@@ -115,8 +149,8 @@ func isObjectSchema(raw json.RawMessage) bool {
 }
 
 // executeApprovedTool is the built-in tool used to run an approved request.
-func executeApprovedTool() *sdk.Tool {
-	return &sdk.Tool{
+func executeApprovedTool() *Tool {
+	return &Tool{
 		Name:  ExecuteApprovedTool,
 		Title: "Execute an approved Personal OS request",
 		Description: "Executes a previously requested Personal OS action after a human approved it. " +
@@ -125,13 +159,13 @@ func executeApprovedTool() *sdk.Tool {
 			"If the approval is still pending the result says so; ask the user to approve it with `pc approvals approve <id>` or in the dashboard. " +
 			"This tool cannot approve anything.",
 		InputSchema: json.RawMessage(`{"type":"object","properties":{"approval_id":{"type":"string","description":"Approval ID returned by the original call"}},"required":["approval_id"],"additionalProperties":false}`),
-		Annotations: &sdk.ToolAnnotations{Title: "Execute approved request", DestructiveHint: new(true), OpenWorldHint: new(false)},
+		Annotations: &ToolAnnotations{Title: "Execute approved request", DestructiveHint: new(true), OpenWorldHint: new(false)},
 	}
 }
 
 // Plan is the set of tools generated from an action list.
 type Plan struct {
-	Tools    []*sdk.Tool
+	Tools    []*Tool
 	Actions  map[string]protocol.Action // by tool name
 	Excluded map[string]string          // action ID → reason
 }

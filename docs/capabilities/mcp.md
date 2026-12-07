@@ -3,6 +3,18 @@
 ## MCP server (`pc mcp serve`)
 
 - Transport: stdio. stdout carries only MCP JSON-RPC; logs go to stderr (`-v` for debug).
+- Implemented with the Go standard library only (`internal/mcp/jsonrpc.go`,
+  `server.go`): newline-delimited JSON-RPC 2.0, no batches, messages up to 8 MiB.
+- Protocol versions: `2025-11-25` (preferred), `2025-06-18`, `2025-03-26`,
+  `2024-11-05`. A client asking for a supported version gets it echoed back; any
+  other version gets `2025-11-25`.
+- Methods: `initialize`, `ping`, `tools/list`, `tools/call`; notifications
+  `notifications/initialized` and `notifications/cancelled` (cancels the in-flight
+  daemon call). Server emits `notifications/tools/list_changed`. Errors: `-32700`
+  parse, `-32600` invalid request, `-32601` unknown method, `-32602` invalid params
+  (including non-object `arguments` or unknown tool), `-32002` tools used before
+  `initialize`. Up to 16 requests run concurrently; each call times out at the
+  action timeout + 5 s.
 - It is a **client of the daemon** (`internal/mcp`, `internal/client`). The daemon
   classifies the process as client kind `mcp` from `SO_PEERCRED` + `/proc/<pid>/exe` +
   argv (`pc mcp ...`); nothing in the payload can change that.
