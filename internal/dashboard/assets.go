@@ -10,7 +10,7 @@ import (
 
 // Embedded assets.
 //
-// `make build-dashboard` builds apps/dashboard into web/dist (vite outDir),
+// `make build-dashboard` builds apps/dash into web/dist (vite outDir),
 // which is git-ignored except for .gitkeep. When the build output is absent
 // (plain `go build`/`go test` in development or CI), the server falls back to
 // web/placeholder/index.html, so Go builds and tests never depend on Bun.

@@ -3,7 +3,7 @@
 #
 # - Go: `go build ./...` (the whole module, since dependents of a changed
 #   package must still compile) and `go vet` on the touched packages.
-# - Dashboard: `bun run typecheck` when apps/dashboard has staged files.
+# - Dashboard: `bun run typecheck` when apps/dash has staged files.
 #
 # - Bypass in an emergency with `git commit --no-verify`.
 
@@ -25,7 +25,7 @@ if ! git diff --cached --quiet --diff-filter=ACMD -- '*.go' go.mod go.sum; then
   fi
 fi
 
-dir=apps/dashboard
+dir=apps/dash
 if ! git diff --cached --quiet --diff-filter=ACM -- "$dir"; then
   echo "typecheck: $dir"
   (cd "$dir" && bun run typecheck) || failed=1

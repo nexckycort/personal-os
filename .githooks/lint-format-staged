@@ -4,7 +4,7 @@
 # - Go: `golangci-lint fmt` (gofmt + goimports) on the staged .go files, then
 #   `golangci-lint run` on their packages, with the repo's .golangci.yml.
 # - Dashboard: `bun lint --staged --fix` and `bun fmt --staged` from inside
-#   apps/dashboard so they pick up its .oxlintrc.json / .oxfmtrc.json. Lint
+#   apps/dash so they pick up its .oxlintrc.json / .oxfmtrc.json. Lint
 #   runs first so the formatter has the last word.
 #
 # - Formatted files are re-staged. Files that also have unstaged edits are
@@ -40,7 +40,7 @@ if ((${#go_files[@]})); then
   golangci run "${pkgs[@]}" || failed=1
 fi
 
-dir=apps/dashboard
+dir=apps/dash
 if ! git diff --cached --quiet --diff-filter=ACM -- "$dir"; then
   echo "lint: $dir"
   (cd "$dir" && bun lint --staged --fix --max-warnings=0) || failed=1

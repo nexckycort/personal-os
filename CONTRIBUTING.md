@@ -29,7 +29,7 @@ architecture and how to add a capability — it applies to humans too.
 | `make vuln` | govulncheck |
 | `make generate` | regenerate OpenAPI, JSON Schemas and TS types |
 
-Generated files (`api/`, `apps/dashboard/src/api/types.gen.ts`) must be
+Generated files (`api/`, `apps/dash/src/api/types.gen.ts`) must be
 regenerated with `make generate` and committed; CI fails when they are stale.
 
 ## Ground rules
@@ -71,7 +71,7 @@ Without Bun, run `make hooks` once after cloning; Go has no install hooks.
     Split big files by responsibility instead (same package for Go).
   - `lint-format-staged`: `golangci-lint fmt` + `golangci-lint run` on the
     staged Go files and their packages; `bun lint --staged --fix` and
-    `bun fmt --staged` in `apps/dashboard`. Fixed files are re-staged; files
+    `bun fmt --staged` in `apps/dash`. Fixed files are re-staged; files
     with unstaged edits are refused.
   - `typecheck-staged`: `go build ./...` + `go vet` on touched packages;
     `bun run typecheck` for the dashboard.

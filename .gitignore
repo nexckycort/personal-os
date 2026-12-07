@@ -1,6 +1,6 @@
 /dist/
 node_modules/
-/apps/dashboard/dist/
+/apps/dash/dist/
 /internal/dashboard/web/dist/*
 !/internal/dashboard/web/dist/.gitkeep
 *.test

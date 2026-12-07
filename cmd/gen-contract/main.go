@@ -1,5 +1,5 @@
 // Command gen-contract writes the generated API contract files
-// (api/schemas, api/openapi.yaml, apps/dashboard/src/api/types.gen.ts) from
+// (api/schemas, api/openapi.yaml, apps/dash/src/api/types.gen.ts) from
 // the Go wire types. Run from the repository root: `make generate`.
 package main
 

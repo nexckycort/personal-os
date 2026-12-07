@@ -4,7 +4,7 @@
 //   - api/schemas/<Type>.json   JSON Schema per wire type
 //   - api/openapi.yaml          OpenAPI 3.1 for the daemon API (Unix socket)
 //     and the dashboard web API (/api/...)
-//   - apps/dashboard/src/api/types.gen.ts  TypeScript types for the SPA
+//   - apps/dash/src/api/types.gen.ts  TypeScript types for the SPA
 //
 // Run `make generate` (or `go run ./cmd/gen-contract`). TestGeneratedUpToDate
 // fails when the committed files are stale.
@@ -120,7 +120,7 @@ func Files() (map[string][]byte, error) {
 		return nil, err
 	}
 	files["api/openapi.yaml"] = oa
-	files["apps/dashboard/src/api/types.gen.ts"] = typescript(schemas)
+	files["apps/dash/src/api/types.gen.ts"] = typescript(schemas)
 	return files, nil
 }
 

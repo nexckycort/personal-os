@@ -31,7 +31,7 @@ jobs:
           go generate ./...
           go run ./cmd/gen-contract
           git diff --exit-code
-          test -z "$(git status --porcelain -- api apps/dashboard/src/api)"
+          test -z "$(git status --porcelain -- api apps/dash/src/api)"
       - name: go vet
         run: go vet ./...
       - name: Unit tests (race)
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: apps/dashboard
+        working-directory: apps/dash
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2

@@ -7,7 +7,7 @@ first), shipped as one Go binary named `pc`. Read this before changing code.
 
 - Go 1.27 (pinned in `.mise.toml`; if `go` is not on PATH use
   `~/.local/share/mise/installs/go/1.27.4/bin/go`).
-- Bun only for building the dashboard (`apps/dashboard`). Never needed at runtime.
+- Bun only for building the dashboard (`apps/dash`). Never needed at runtime.
 - Single Go module: `github.com/nexckycort/personal-os`. Prefer the standard library. Already
   vendored-in dependencies: cobra (CLI + completions), BurntSushi/toml (config),
   modernc.org/sqlite (CGO-free SQLite), godbus/dbus/v5 (D-Bus),
@@ -82,5 +82,5 @@ marked `Privileged: true`.
   `internal/audit` · `internal/tasks` · `internal/events` · `internal/security`.
 - `internal/database` + `migrations/NNNN_name.sql` (append-only, numbered).
 - `internal/capabilities/<domain>` — Linux adapters + actions.
-- `internal/dashboard` (Go server) · `apps/dashboard` (React SPA).
+- `internal/dashboard` (Go server) · `apps/dash` (React SPA).
 - `internal/mcp` · `skills/` · `systemd/` · `docs/` · `tests/`.

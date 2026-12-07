@@ -6,5 +6,5 @@
 
 api/openapi.yaml linguist-generated=true
 api/schemas/** linguist-generated=true
-apps/dashboard/src/api/types.gen.ts linguist-generated=true
+apps/dash/src/api/types.gen.ts linguist-generated=true
 bun.lock linguist-generated=true

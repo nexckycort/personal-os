@@ -62,7 +62,7 @@ Split each file into smaller ones before committing:
      TypeScript: move it next to the original (kebab-case) and keep the
      original path as the public entry point, re-exporting the pieces.
   3. Run \`make lint test\` (or \`bun run check && bun run typecheck\` in
-     apps/dashboard) to confirm nothing broke.
+     apps/dash) to confirm nothing broke.
   4. Aim for each new file to stay well under ${MAX_TOKENS} tokens (~$((MAX_BYTES / 1000)) KB);
      don't just move the excess into one more oversized file.
   5. Stage the new files and the trimmed original, then commit again.
