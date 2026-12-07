@@ -1,3 +1,3 @@
 [tools]
 go = "1.27.4"
-bun = "1.4.6"
+"github:oven-sh/bun" = "canary"
