@@ -30,9 +30,23 @@ permissions, approvals for dangerous actions and an audit log.
 
 ### From a release
 
-Tagged releases (`v*`) are built by GoReleaser. Download the `personal-os_<version>_linux_<arch>.tar.gz` archive for your
-architecture from [GitHub Releases](https://github.com/nexckycort/personal-os/releases),
-verify it against `checksums.txt`, extract it and run `./pc install`.
+Every pushed `v*` tag publishes a release built by GoReleaser on
+[GitHub Releases](https://github.com/nexckycort/personal-os/releases), with
+`linux_amd64` and `linux_arm64` builds of each:
+
+- `pc_<version>_linux_<arch>`: the bare binary.
+- `personal-os_<version>_linux_<arch>.tar.gz`: the binary plus LICENSE,
+  README, CHANGELOG and the systemd units.
+- `checksums.txt`: SHA-256 of every asset.
+
+```sh
+v=0.1.1  # example version
+curl -LO "https://github.com/nexckycort/personal-os/releases/download/v$v/pc_${v}_linux_amd64"
+curl -LO "https://github.com/nexckycort/personal-os/releases/download/v$v/checksums.txt"
+sha256sum --check --ignore-missing checksums.txt
+install -m 0755 "pc_${v}_linux_amd64" ~/.local/bin/pc && pc install
+```
+
 Release binaries are static (no CGO) and embed the full dashboard.
 
 ### With `go install`

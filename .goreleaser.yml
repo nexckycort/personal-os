@@ -35,6 +35,10 @@ archives:
       - README.md
       - CHANGELOG.md
       - systemd/*.service
+  # The bare binary per platform, for `curl -LO` installs without unpacking.
+  - id: pc-binary
+    formats: [binary]
+    name_template: "pc_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
 
 checksum:
   name_template: checksums.txt
