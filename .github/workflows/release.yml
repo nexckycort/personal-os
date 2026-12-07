@@ -24,6 +24,8 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: apps/dashboard/package.json
       - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser

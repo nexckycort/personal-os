@@ -48,6 +48,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: apps/dashboard/package.json
       - run: bun install --frozen-lockfile
       - name: Lint and format check
         run: bun run check
@@ -74,5 +76,7 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: apps/dashboard/package.json
       - run: make build
       - run: ./dist/pc version
