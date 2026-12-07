@@ -31,7 +31,7 @@ build: build-dashboard generate build-go
 
 build-dashboard:
 	@if [ -f $(DASHBOARD_DIR)/package.json ]; then \
-		cd $(DASHBOARD_DIR) && $(BUN) install --frozen-lockfile && $(BUN) run build; \
+		$(BUN) install --frozen-lockfile && cd $(DASHBOARD_DIR) && $(BUN) run build; \
 	else \
 		echo "build-dashboard: $(DASHBOARD_DIR) not present, skipping (placeholder assets will be embedded)"; \
 	fi

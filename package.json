@@ -1,0 +1,17 @@
+{
+  "name": "personal-os",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "build": "bun run --filter './apps/*' build",
+    "check": "bun run --filter './apps/*' check",
+    "fmt:fix": "bun run --filter './apps/*' fmt:fix",
+    "lint:fix": "bun run --filter './apps/*' lint:fix",
+    "tc": "bun run --filter './apps/*' typecheck",
+    "test": "bun run --filter './apps/*' test"
+  }
+}

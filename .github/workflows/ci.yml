@@ -50,7 +50,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: canary # bun lint/bun fmt are canary-only (same as trimo)
-      - run: bun install --frozen-lockfile
+      - name: Install workspace (root bun.lock)
+        run: bun install --frozen-lockfile
+        working-directory: .
       - name: Lint and format check
         run: bun run check
       - run: bun run typecheck

@@ -1,5 +1,5 @@
 /dist/
-/apps/dashboard/node_modules/
+node_modules/
 /apps/dashboard/dist/
 /internal/dashboard/web/dist/*
 !/internal/dashboard/web/dist/.gitkeep

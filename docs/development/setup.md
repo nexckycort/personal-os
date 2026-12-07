@@ -1,6 +1,8 @@
 # Development setup
 
-- Go 1.27 (pinned in `.mise.toml`: `mise install`), Bun for `apps/dashboard`.
+- Go 1.27 and Bun canary (pinned in `.mise.toml`: `mise install`).
+- `bun install` at the repository root installs the `apps/*` workspace and
+  enables the git hooks (`core.hooksPath .githooks`).
 - `make dev` builds `dist/pc` without the dashboard and runs the daemon in the
   foreground with debug logs.
 - Use a throwaway environment to avoid touching your real installation:

@@ -7,7 +7,9 @@ architecture and how to add a capability — it applies to humans too.
 ## Toolchain
 
 - Go (version pinned in `.mise.toml`; `mise install` sets it up).
-- Bun, only to build and test the dashboard in `apps/dashboard`.
+- Bun (canary, pinned in `.mise.toml`), only for the dashboard. The repo is a
+  Bun workspace: the root `package.json` lists `apps/*` and owns the single
+  `bun.lock`. Run `bun install` at the root.
 - Linux with systemd user sessions to run the daemon. Development happens on
   Arch-based systems; other distributions may report capabilities as
   unavailable.
@@ -21,7 +23,7 @@ architecture and how to add a capability — it applies to humans too.
 | `make dev` | build and run the daemon in the foreground |
 | `make test` | `go test -race ./...` + dashboard typecheck/tests |
 | `make test-integration` | daemon lifecycle tests (`-tags integration`) |
-| `make hooks` | enable the git hooks in `.githooks` (run once after cloning) |
+| `make hooks` | enable the git hooks in `.githooks` (`bun install` already does it) |
 | `make lint` | golangci-lint (pinned) + format check, dashboard `bun lint`/`bun fmt --check`, file-size limit |
 | `make fmt` | apply gofmt/goimports (golangci-lint) and `bun fmt` |
 | `make vuln` | govulncheck |
@@ -59,7 +61,9 @@ By contributing you agree that your contributions are licensed under the
 
 ## Git hooks
 
-Run `make hooks` once after cloning (it sets `core.hooksPath` to `.githooks`).
+`bun install` at the repository root enables them through the root
+`prepare` script (`git config core.hooksPath .githooks`), like husky does.
+Without Bun, run `make hooks` once after cloning; Go has no install hooks.
 
 - **pre-commit**
   - `check-staged-size`: rejects staged text files over 5000 tokens (~20 KB).
