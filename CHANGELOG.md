@@ -7,6 +7,8 @@ versions may break compatibility).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-07
+
 ### Added
 
 - `pc mcp install claude` registers the MCP server in Claude Code (user scope)
@@ -83,7 +85,8 @@ versions may break compatibility).
   GoReleaser, MIT license and contribution/security policies.
 
 
-[Unreleased]: https://github.com/nexckycort/personal-os/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/nexckycort/personal-os/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/nexckycort/personal-os/releases/tag/v0.2.1
 [0.2.0]: https://github.com/nexckycort/personal-os/releases/tag/v0.2.0
 [0.1.1]: https://github.com/nexckycort/personal-os/releases/tag/v0.1.1
 [0.1.0]: https://github.com/nexckycort/personal-os/releases/tag/v0.1.0
