@@ -77,6 +77,17 @@ func TestInstallUpgradeUninstall(t *testing.T) {
 	if !strings.Contains(joined, "restart pc-daemon.service") || strings.Contains(joined, "restart pc-dashboard.service") {
 		t.Fatalf("upgrade calls: %v", calls)
 	}
+	// Replace writes a downloaded binary and restarts active services.
+	calls = nil
+	if err := in.Replace(ctx, []byte("v3"), "v0.0.3"); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(bin); string(b) != "v3" {
+		t.Fatal("binary not replaced")
+	}
+	if joined := strings.Join(calls, ";"); !strings.Contains(joined, "restart pc-daemon.service") {
+		t.Fatalf("replace calls: %v", calls)
+	}
 	// Upgrading from the installed binary itself is refused.
 	in2 := *in
 	in2.Self = bin

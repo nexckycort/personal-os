@@ -1,4 +1,5 @@
-// Package install implements `pc install`, `pc uninstall` and `pc upgrade`.
+// Package install implements `pc install`, `pc uninstall` and `pc upgrade`
+// (local builds and verified release binaries).
 //
 // The installer is user-level only: it copies the running binary to
 // ~/.local/bin/pc, writes systemd user units and prepares XDG directories. It
@@ -198,14 +199,14 @@ func (in *Installer) Uninstall(ctx context.Context, purge bool) error {
 	return nil
 }
 
-// Upgrade replaces the installed binary with the running one and restarts
-// active services. Only local builds are supported; nothing is downloaded.
+// Upgrade replaces the installed binary with the running one (a local build)
+// and restarts active services. Nothing is downloaded.
 func (in *Installer) Upgrade(ctx context.Context) error {
 	if _, err := os.Stat(in.BinPath); err != nil {
 		return fmt.Errorf("%s is not installed; run `pc install` first", in.BinPath)
 	}
 	if same(in.Self, in.BinPath) {
-		return errors.New("this is the installed binary; run `pc upgrade` from a new build (e.g. ./dist/pc upgrade)")
+		return errors.New("this is the installed binary; run `pc upgrade --local` from a new build (e.g. ./dist/pc upgrade --local)")
 	}
 	if err := copyAtomic(in.Self, in.BinPath, 0o755); err != nil {
 		return err
@@ -214,6 +215,29 @@ func (in *Installer) Upgrade(ctx context.Context) error {
 	if err := in.writeUnits(); err != nil {
 		return err
 	}
+	return in.restartActive(ctx)
+}
+
+// Replace writes bin (an already verified release binary) over the installed
+// binary and restarts active services. The write is atomic: running
+// processes keep the old inode until they restart.
+func (in *Installer) Replace(ctx context.Context, bin []byte, label string) error {
+	if _, err := os.Stat(in.BinPath); err != nil {
+		return fmt.Errorf("%s is not installed; run `pc install` first", in.BinPath)
+	}
+	if err := writeAtomic(in.BinPath, bin, 0o755); err != nil {
+		if errors.Is(err, os.ErrPermission) {
+			return fmt.Errorf("cannot write %s (installed by a package manager or another user?): %w", in.BinPath, err)
+		}
+		return err
+	}
+	in.logf("• upgraded %s to %s", in.BinPath, label)
+	return in.restartActive(ctx)
+}
+
+// restartActive reloads the user manager and restarts the pc units that are
+// running, so they pick up the new binary.
+func (in *Installer) restartActive(ctx context.Context) error {
 	if in.Systemctl == nil {
 		return nil
 	}

@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bufio"
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -19,7 +18,6 @@ import (
 func init() {
 	addCommand(newInstallCmd)
 	addCommand(newUninstallCmd)
-	addCommand(newUpgradeCmd)
 }
 
 func (a *App) installer(prefix string, noSystemd bool) (*install.Installer, error) {
@@ -140,37 +138,6 @@ func newUninstallCmd(app *App) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&purge, "purge", false, "also delete data, state, cache and configuration (asks for confirmation)")
-	cmd.Flags().BoolVar(&noSystemd, "no-systemd", false, "do not call systemctl")
-	cmd.Flags().StringVar(&prefix, "prefix", "", "binary directory (default ~/.local/bin)")
-	return cmd
-}
-
-func newUpgradeCmd(app *App) *cobra.Command {
-	var noSystemd bool
-	var prefix string
-	cmd := &cobra.Command{
-		Use:   "upgrade",
-		Short: "Replace the installed binary with this build and restart running services",
-		Long: `Upgrade installs the binary you are running (a local build) over the installed
-one and restarts pc services that are active. It never downloads anything.`,
-		Example: "  make build && ./dist/pc upgrade",
-		Args:    cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			in, err := app.installer(prefix, noSystemd)
-			if err != nil {
-				return err
-			}
-			ctx, cancel := context.WithCancel(cmd.Context())
-			defer cancel()
-			if err := in.Upgrade(ctx); err != nil {
-				return err
-			}
-			if app.JSON {
-				return app.PrintJSON(map[string]any{"upgraded": in.BinPath})
-			}
-			return nil
-		},
-	}
 	cmd.Flags().BoolVar(&noSystemd, "no-systemd", false, "do not call systemctl")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "binary directory (default ~/.local/bin)")
 	return cmd

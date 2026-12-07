@@ -122,7 +122,7 @@ func Run(ctx context.Context, e Env) Report {
 		if serr == nil && os.SameFile(st, sst) {
 			add("install", "binary", OK, "running the installed binary "+e.BinPath, "")
 		} else {
-			add("install", "binary", Warn, "this binary is not "+e.BinPath, "run `pc upgrade` from the new build to replace the installed binary")
+			add("install", "binary", Warn, "this binary is not "+e.BinPath, "run `pc upgrade --local` from the new build to replace the installed binary")
 		}
 		if p, err := e.LookPath("pc"); err != nil || p != e.BinPath {
 			add("install", "path", Warn, filepath.Dir(e.BinPath)+" is not first in PATH for `pc`", "add ~/.local/bin to PATH")

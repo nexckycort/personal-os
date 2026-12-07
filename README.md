@@ -81,8 +81,12 @@ then answer `CAPABILITY_UNAVAILABLE`.
 
 - `pc uninstall` stops services and removes the units and binary; data and
   configuration are kept. `pc uninstall --purge` also deletes them (asks first).
-- `pc upgrade` (run from a new build, e.g. `./dist/pc upgrade`) replaces the
-  installed binary and restarts running services. Nothing is downloaded.
+- `pc upgrade` updates to the latest GitHub release: it downloads the binary
+  for your architecture, verifies it against `checksums.txt`, atomically
+  replaces the installed binary and restarts running services (never sudo).
+  `pc upgrade --check` only reports; `--version v0.2.0` picks a release;
+  development builds need `--force`. `./dist/pc upgrade --local` installs a
+  local build instead and downloads nothing.
 - `pc doctor` diagnoses the installation read-only, also with the daemon stopped.
 
 Without systemd you can always run the processes in the foreground:

@@ -11,7 +11,8 @@ first), shipped as one Go binary named `pc`. Read this before changing code.
 - Single Go module: `github.com/nexckycort/personal-os`. Prefer the standard library. Already
   vendored-in dependencies: cobra (CLI + completions), BurntSushi/toml (config),
   modernc.org/sqlite (CGO-free SQLite), godbus/dbus/v5 (D-Bus),
-  google/jsonschema-go (schemas), modelcontextprotocol/go-sdk (MCP).
+  golang.org/x/sys (openat2, unix). JSON Schema (`internal/schema`), MCP
+  (`internal/mcp`) and self-update (`internal/selfupdate`) are own code.
   Do not add dependencies without a concrete reason documented in the PR/ADR.
 
 ## Architecture in one screen
