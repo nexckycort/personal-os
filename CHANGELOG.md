@@ -7,6 +7,8 @@ versions may break compatibility).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
 ### Added
 
 - Single `pc` binary with CLI, daemon (`pc daemon serve`), dashboard server
@@ -36,3 +38,6 @@ versions may break compatibility).
   GoReleaser, MIT license and contribution/security policies.
 
 [Unreleased]: https://github.com/nexckycort/personal-os/commits/main
+
+[Unreleased]: https://github.com/nexckycort/personal-os/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nexckycort/personal-os/releases/tag/v0.1.0
