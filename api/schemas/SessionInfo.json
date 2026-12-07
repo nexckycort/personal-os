@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "description": "local or remote"
+    },
+    "device_id": {
+      "type": "string"
+    },
+    "csrf_token": {
+      "type": "string",
+      "description": "send as X-CSRF-Token on unsafe requests; keep in memory only"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string"
+    }
+  },
+  "title": "SessionInfo",
+  "required": [
+    "id",
+    "kind",
+    "csrf_token",
+    "created_at",
+    "expires_at"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,102 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "capability": {
+      "type": "string"
+    },
+    "risk": {
+      "type": "string"
+    },
+    "permissions": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "privileged": {
+      "type": "boolean"
+    },
+    "timeout_ms": {
+      "type": "integer"
+    },
+    "dependencies": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "platforms": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "requires_confirmation": {
+      "type": "boolean"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "idempotent": {
+      "type": "boolean"
+    },
+    "mode": {
+      "type": "string"
+    },
+    "input_schema": {
+      "description": "arbitrary JSON value"
+    },
+    "output_schema": {
+      "description": "arbitrary JSON value"
+    },
+    "availability": {
+      "$ref": "./Availability.json"
+    },
+    "allowed": {
+      "type": "boolean"
+    }
+  },
+  "title": "Action",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "category",
+    "capability",
+    "risk",
+    "permissions",
+    "privileged",
+    "timeout_ms",
+    "platforms",
+    "requires_confirmation",
+    "dry_run",
+    "idempotent",
+    "mode",
+    "input_schema",
+    "output_schema",
+    "availability",
+    "allowed"
+  ],
+  "additionalProperties": false
+}

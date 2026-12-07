@@ -1,0 +1,9 @@
+/dist/
+/apps/dashboard/node_modules/
+/apps/dashboard/dist/
+/internal/dashboard/web/dist/*
+!/internal/dashboard/web/dist/.gitkeep
+*.test
+*.out
+coverage.*
+.env

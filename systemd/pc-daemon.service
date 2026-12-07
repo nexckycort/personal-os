@@ -1,0 +1,29 @@
+# Personal OS daemon — systemd user unit.
+# Installed by `pc install` into ~/.config/systemd/user/. Never run as root.
+[Unit]
+Description=Personal OS daemon
+Documentation=file://%h/.local/share/doc/personal-os/README.md
+# The graphical session (KDE, GNOME, Hyprland, ...) imports WAYLAND_DISPLAY,
+# DISPLAY, XDG_CURRENT_DESKTOP and DBUS_SESSION_BUS_ADDRESS into the user
+# manager. Desktop capabilities degrade gracefully when they are missing.
+After=graphical-session.target dbus.socket
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/pc daemon serve
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=20s
+# Logs are structured JSON on stderr, collected by journald.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=pc-daemon
+UMask=0077
+# Hardening notes: NoNewPrivileges=, SystemCallFilter=, LockPersonality=,
+# MemoryDenyWriteExecute= and RestrictRealtime= are deliberately NOT set: in
+# user units they imply NoNewPrivileges, which breaks pkexec/polkit-based
+# privileged actions (package management, power). See docs/security/model.md.
+
+[Install]
+WantedBy=graphical-session.target

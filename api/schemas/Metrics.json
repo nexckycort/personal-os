@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "properties": {
+    "uptime_seconds": {
+      "type": "integer"
+    },
+    "goroutines": {
+      "type": "integer"
+    },
+    "heap_alloc_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sys_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "num_gc": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "requests_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "requests_in_flight": {
+      "type": "integer"
+    },
+    "actions_registered": {
+      "type": "integer"
+    },
+    "event_subscribers": {
+      "type": "integer"
+    }
+  },
+  "title": "Metrics",
+  "required": [
+    "uptime_seconds",
+    "goroutines",
+    "heap_alloc_bytes",
+    "sys_bytes",
+    "num_gc",
+    "requests_total",
+    "requests_in_flight",
+    "actions_registered",
+    "event_subscribers"
+  ],
+  "additionalProperties": false
+}

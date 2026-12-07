@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "tasks": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "$ref": "./Task.json"
+      }
+    },
+    "next_cursor": {
+      "type": "string"
+    }
+  },
+  "title": "TaskList",
+  "required": [
+    "tasks"
+  ],
+  "additionalProperties": false
+}

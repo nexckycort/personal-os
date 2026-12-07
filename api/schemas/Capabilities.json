@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "environment": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "capabilities": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "$ref": "./Capability.json"
+      }
+    }
+  },
+  "title": "Capabilities",
+  "required": [
+    "environment",
+    "capabilities"
+  ],
+  "additionalProperties": false
+}

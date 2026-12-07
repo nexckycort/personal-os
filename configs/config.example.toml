@@ -1,0 +1,38 @@
+# Personal OS configuration — ~/.config/personal-os/config.toml
+#
+# Every key is optional; the values below are the built-in defaults.
+# Unknown keys are rejected at load time. Durations accept Go syntax
+# ("2s", "5m", "1h30m") plus a "d" suffix for days ("7d").
+# Temporary overrides (e.g. `pc dash start --port 9090`) never rewrite this file.
+
+[daemon]
+autostart = true             # informational; enablement is `pc daemon enable`
+max_concurrent = 64          # concurrent API requests (event streams excluded)
+request_timeout = "30s"
+log_level = "info"           # debug | info | warn | error
+
+[dashboard]
+autostart = false
+host = "127.0.0.1"           # 0.0.0.0/:: are rejected; use [remote] instead
+port = 8080
+
+[remote]
+enabled = false
+
+[mcp]
+enabled = true
+
+[telemetry]
+enabled = true
+interval = "2s"              # >= 500ms
+retention = "7d"
+history = false              # store samples in SQLite
+
+[security]
+require_dangerous_action_approval = true
+approval_ttl = "5m"          # (0, 24h]
+audit_retention = "90d"
+
+[files]
+# File operations are restricted to these roots ("~" = $HOME).
+allowed_roots = ["~/Documents", "~/Downloads", "~/Pictures", "~/Music", "~/Videos", "~/Desktop"]

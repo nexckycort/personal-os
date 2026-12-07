@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "input": {
+      "description": "arbitrary JSON value"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "approval_id": {
+      "type": "string"
+    },
+    "background": {
+      "type": "boolean"
+    }
+  },
+  "title": "ExecuteRequest",
+  "additionalProperties": false
+}

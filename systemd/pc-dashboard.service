@@ -1,0 +1,21 @@
+# Personal OS dashboard server — systemd user unit (disabled by default).
+# Stopping this unit never stops the daemon: it only Wants= the daemon.
+[Unit]
+Description=Personal OS dashboard
+Documentation=file://%h/.local/share/doc/personal-os/README.md
+Wants=pc-daemon.service
+After=pc-daemon.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/pc dash serve
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=10s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=pc-dashboard
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

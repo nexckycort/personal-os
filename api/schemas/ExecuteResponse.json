@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "properties": {
+    "execution_id": {
+      "type": "string"
+    },
+    "action_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "output": {
+      "description": "arbitrary JSON value"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "approval": {
+      "anyOf": [
+        {
+          "$ref": "./Approval.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "./ApiError.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "duration_ms": {
+      "type": "integer"
+    }
+  },
+  "title": "ExecuteResponse",
+  "required": [
+    "execution_id",
+    "action_id",
+    "status",
+    "duration_ms"
+  ],
+  "additionalProperties": false
+}

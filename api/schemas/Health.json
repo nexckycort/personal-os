@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "protocol": {
+      "type": "integer"
+    },
+    "pid": {
+      "type": "integer"
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "uptime_seconds": {
+      "type": "integer"
+    }
+  },
+  "title": "Health",
+  "required": [
+    "status",
+    "version",
+    "protocol",
+    "pid",
+    "started_at",
+    "uptime_seconds"
+  ],
+  "additionalProperties": false
+}

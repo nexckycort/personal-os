@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "properties": {
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "./ApiError.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "request_id": {
+      "type": "string"
+    }
+  },
+  "title": "ApiErrorBody",
+  "required": [
+    "error"
+  ],
+  "additionalProperties": false
+}

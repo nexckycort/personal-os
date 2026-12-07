@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "entries": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "$ref": "./AuditEntry.json"
+      }
+    },
+    "next_cursor": {
+      "type": "string"
+    }
+  },
+  "title": "AuditList",
+  "required": [
+    "entries"
+  ],
+  "additionalProperties": false
+}

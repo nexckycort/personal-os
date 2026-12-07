@@ -1,0 +1,59 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer"
+    },
+    "time": {
+      "type": "string"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "execution_id": {
+      "type": "string"
+    },
+    "client_id": {
+      "type": "string"
+    },
+    "client_kind": {
+      "type": "string"
+    },
+    "action_id": {
+      "type": "string"
+    },
+    "risk": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "error_code": {
+      "type": "string"
+    },
+    "duration_ms": {
+      "type": "integer"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "input_hash": {
+      "type": "string"
+    }
+  },
+  "title": "AuditEntry",
+  "required": [
+    "id",
+    "time",
+    "request_id",
+    "execution_id",
+    "client_id",
+    "client_kind",
+    "action_id",
+    "risk",
+    "status",
+    "duration_ms",
+    "dry_run"
+  ],
+  "additionalProperties": false
+}

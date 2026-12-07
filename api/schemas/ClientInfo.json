@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "pid": {
+      "type": "integer"
+    },
+    "uid": {
+      "type": "integer"
+    },
+    "interactive": {
+      "type": "boolean"
+    }
+  },
+  "title": "ClientInfo",
+  "required": [
+    "id",
+    "kind",
+    "pid",
+    "uid",
+    "interactive"
+  ],
+  "additionalProperties": false
+}

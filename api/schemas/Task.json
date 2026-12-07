@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "action_id": {
+      "type": "string"
+    },
+    "execution_id": {
+      "type": "string"
+    },
+    "client_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "progress": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "message": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "started_at": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "finished_at": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "result": {
+      "description": "arbitrary JSON value"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "./ApiError.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "title": "Task",
+  "required": [
+    "id",
+    "action_id",
+    "execution_id",
+    "client_id",
+    "status",
+    "created_at"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "availability": {
+      "$ref": "./Availability.json"
+    },
+    "actions": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "title": "Capability",
+  "required": [
+    "id",
+    "description",
+    "availability",
+    "actions"
+  ],
+  "additionalProperties": false
+}

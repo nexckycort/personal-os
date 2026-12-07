@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "actions": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "$ref": "./Action.json"
+      }
+    }
+  },
+  "title": "ActionList",
+  "required": [
+    "actions"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "approvals": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "$ref": "./Approval.json"
+      }
+    }
+  },
+  "title": "ApprovalList",
+  "required": [
+    "approvals"
+  ],
+  "additionalProperties": false
+}

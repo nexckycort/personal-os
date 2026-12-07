@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "subject": {
+      "type": "string"
+    },
+    "permission": {
+      "type": "string"
+    }
+  },
+  "title": "GrantRequest",
+  "required": [
+    "subject",
+    "permission"
+  ],
+  "additionalProperties": false
+}

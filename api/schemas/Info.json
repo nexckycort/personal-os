@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "commit": {
+      "type": "string"
+    },
+    "protocol": {
+      "type": "integer"
+    },
+    "socket": {
+      "type": "string"
+    },
+    "database": {
+      "type": "string"
+    },
+    "config": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "integer"
+    },
+    "client": {
+      "$ref": "./ClientInfo.json"
+    },
+    "started_at": {
+      "type": "string"
+    }
+  },
+  "title": "Info",
+  "required": [
+    "version",
+    "commit",
+    "protocol",
+    "socket",
+    "database",
+    "config",
+    "actions",
+    "client",
+    "started_at"
+  ],
+  "additionalProperties": false
+}

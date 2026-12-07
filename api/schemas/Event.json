@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "time": {
+      "type": "string"
+    },
+    "data": {
+      "description": "arbitrary JSON value"
+    }
+  },
+  "title": "Event",
+  "required": [
+    "id",
+    "type",
+    "time"
+  ],
+  "additionalProperties": false
+}

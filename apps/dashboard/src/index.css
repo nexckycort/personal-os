@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0b0d10;
+  --color-panel: #111419;
+  --color-panel-2: #161a20;
+  --color-line: #232830;
+  --color-fg: #d6dae0;
+  --color-muted: #8b93a1;
+  --color-accent: #3b82f6;
+  --color-ok: #22c55e;
+  --color-warn: #eab308;
+  --color-bad: #ef4444;
+  --font-sans: ui-sans-serif, system-ui, "Inter", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+input[type="range"] {
+  accent-color: var(--color-accent);
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1 text-xs font-medium text-fg hover:border-muted disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-white hover:brightness-110;
+  }
+  .btn-danger {
+    @apply border-bad/60 bg-bad/15 text-bad hover:bg-bad/25;
+  }
+  .input {
+    @apply w-full rounded-md border border-line bg-bg px-2 py-1 text-xs text-fg placeholder:text-muted focus:border-accent focus:outline-none;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-panel;
+  }
+}

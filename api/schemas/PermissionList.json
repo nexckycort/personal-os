@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "properties": {
+    "known": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "grants": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "$ref": "./Grant.json"
+      }
+    }
+  },
+  "title": "PermissionList",
+  "required": [
+    "known",
+    "grants"
+  ],
+  "additionalProperties": false
+}

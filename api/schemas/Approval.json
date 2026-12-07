@@ -1,0 +1,61 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "action_id": {
+      "type": "string"
+    },
+    "input_hash": {
+      "type": "string"
+    },
+    "input": {
+      "description": "arbitrary JSON value"
+    },
+    "requested_by": {
+      "type": "string"
+    },
+    "execution_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string"
+    },
+    "resolved_by": {
+      "type": "string"
+    },
+    "resolved_at": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "risk": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "title": "Approval",
+  "required": [
+    "id",
+    "action_id",
+    "input_hash",
+    "requested_by",
+    "execution_id",
+    "status",
+    "created_at",
+    "expires_at",
+    "risk",
+    "summary"
+  ],
+  "additionalProperties": false
+}
