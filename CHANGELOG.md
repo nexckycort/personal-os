@@ -7,6 +7,8 @@ versions may break compatibility).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 
 - One-line installer: `curl -fsSL https://raw.githubusercontent.com/nexckycort/personal-os/main/install.sh | bash`
@@ -75,6 +77,7 @@ versions may break compatibility).
   GoReleaser, MIT license and contribution/security policies.
 
 
-[Unreleased]: https://github.com/nexckycort/personal-os/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/nexckycort/personal-os/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/nexckycort/personal-os/releases/tag/v0.2.0
 [0.1.1]: https://github.com/nexckycort/personal-os/releases/tag/v0.1.1
 [0.1.0]: https://github.com/nexckycort/personal-os/releases/tag/v0.1.0
