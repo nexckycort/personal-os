@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/protocol"
-	"personal-os/internal/skills"
-	embedded "personal-os/skills"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/skills"
+	embedded "github.com/nexckycort/personal-os/skills"
 )
 
 func init() { addCommand(newSkillCmd) }
@@ -145,8 +145,7 @@ func newSkillCmd(app *App) *cobra.Command {
 						st, err = c.Install(n, t.Dir, true)
 					}
 					if err != nil {
-						var pe *protocol.Error
-						if errors.As(err, &pe) {
+						if _, ok := errors.AsType[*protocol.Error](err); ok {
 							return err
 						}
 						fmt.Fprintln(app.Stderr, "skip:", err)

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/database"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func newStore(t *testing.T) (*Store, *time.Time) {
@@ -25,8 +25,7 @@ func newStore(t *testing.T) (*Store, *time.Time) {
 }
 
 func code(err error) string {
-	var pe *protocol.Error
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*protocol.Error](err); ok {
 		return pe.Code
 	}
 	return ""

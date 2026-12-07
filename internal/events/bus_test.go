@@ -14,7 +14,7 @@ func TestSlowConsumerDoesNotBlock(t *testing.T) {
 	defer fast.Close()
 	done := make(chan struct{})
 	go func() {
-		for i := 0; i < 500; i++ {
+		for i := range 500 {
 			b.Publish("x.y", i)
 		}
 		close(done)
@@ -54,7 +54,7 @@ func TestFilters(t *testing.T) {
 func TestConcurrentCloseAndPublish(t *testing.T) {
 	b := New()
 	var wg sync.WaitGroup
-	for i := 0; i < 50; i++ {
+	for range 50 {
 		s := b.Subscribe(1)
 		wg.Add(2)
 		go func() { defer wg.Done(); b.Publish("a.b", nil) }()

@@ -9,7 +9,7 @@ import (
 func TestOpenMigratesIdempotently(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "t.db")
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		db, err := Open(ctx, path)
 		if err != nil {
 			t.Fatal(err)

@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/dashboard"
+	"github.com/nexckycort/personal-os/internal/dashboard"
 )
 
 func init() { addCommand(newAuthCmd) }

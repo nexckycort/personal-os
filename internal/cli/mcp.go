@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -15,10 +16,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/mcp"
-	"personal-os/internal/permissions"
-	"personal-os/internal/protocol"
-	"personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/mcp"
+	"github.com/nexckycort/personal-os/internal/permissions"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/security"
 )
 
 func init() { addCommand(newMCPCmd) }
@@ -133,7 +134,7 @@ func newMCPCmd(app *App) *cobra.Command {
 				return usageError("only `codex` is supported; use `pc mcp config --client generic` for other agents")
 			}
 			if _, err := exec.LookPath("codex"); err != nil {
-				return &exitError{code: ExitUnavailable, err: fmt.Errorf("codex is not installed (not found in PATH)")}
+				return &exitError{code: ExitUnavailable, err: errors.New("codex is not installed (not found in PATH)")}
 			}
 			pc, err := pcPath()
 			if err != nil {
@@ -143,12 +144,12 @@ func newMCPCmd(app *App) *cobra.Command {
 			fmt.Fprintf(app.Stderr, "This will run:\n  %s\nwhich adds to Codex's config.toml:\n%s\n", mcp.ShellQuote(argv), indentText(mcp.CodexSnippet(pc)))
 			if !yes {
 				if !isTerminal(app.Stdin) {
-					return &exitError{code: ExitApproval, err: fmt.Errorf("confirmation required: re-run in a terminal or pass --yes")}
+					return &exitError{code: ExitApproval, err: errors.New("confirmation required: re-run in a terminal or pass --yes")}
 				}
 				fmt.Fprint(app.Stderr, "Proceed? [y/N] ")
 				line, _ := bufio.NewReader(app.Stdin).ReadString('\n')
 				if a := strings.ToLower(strings.TrimSpace(line)); a != "y" && a != "yes" {
-					return &exitError{code: ExitApproval, err: fmt.Errorf("cancelled")}
+					return &exitError{code: ExitApproval, err: errors.New("cancelled")}
 				}
 			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), app.Timeout)

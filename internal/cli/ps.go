@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/processes"
+	"github.com/nexckycort/personal-os/internal/capabilities/processes"
 )
 
 func init() { addCommand(newPsCmd) }
@@ -72,8 +72,10 @@ func newPsCmd(app *App) *cobra.Command {
 					fmt.Fprintf(app.Stdout, "%s — %d processes\n\n", time.Now().Format("15:04:05"), l.Total)
 					scPrintProcs(app.Stdout, l)
 				}
-				if c.Context().Err() != nil {
-					return nil
+				select {
+				case <-c.Context().Done():
+					return nil // Ctrl+C ends `top` normally
+				default:
 				}
 			}
 			return nil

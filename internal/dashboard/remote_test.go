@@ -10,7 +10,6 @@ import (
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
-	"io"
 	"log/slog"
 	"math/big"
 	"net"
@@ -51,7 +50,7 @@ func TestRemotePairingOverTLS(t *testing.T) {
 	l.Close()
 	s, err := New(Options{Host: "127.0.0.1", Port: port, Remote: true, TLSCert: cert, TLSKey: key,
 		DaemonSocket: filepath.Join(dir, "none.sock"), ControlSocket: filepath.Join(dir, "ctl.sock"),
-		DevicesFile: filepath.Join(dir, "devices.json"), Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+		DevicesFile: filepath.Join(dir, "devices.json"), Log: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,13 +63,13 @@ func TestRemotePairingOverTLS(t *testing.T) {
 	c := &http.Client{Jar: jar, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	var resp *http.Response
-	for i := 0; i < 50; i++ {
+	for range 50 {
 		if resp, err = c.Get(base + "/pair"); err == nil {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	if err != nil || resp.StatusCode != 200 {
+	if err != nil || resp.StatusCode != http.StatusOK {
 		t.Fatalf("pair page: %v", err)
 	}
 	if resp.Header.Get("Strict-Transport-Security") == "" {
@@ -88,7 +87,7 @@ func TestRemotePairingOverTLS(t *testing.T) {
 	var pc PairingCode
 	json.NewDecoder(r.Body).Decode(&pc)
 	post := func(code string) *http.Response {
-		req, _ := http.NewRequest("POST", base+"/pair", strings.NewReader(url.Values{"code": {code}, "name": {"phone"}}.Encode()))
+		req, _ := http.NewRequest(http.MethodPost, base+"/pair", strings.NewReader(url.Values{"code": {code}, "name": {"phone"}}.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Origin", base)
 		resp, err := c.Do(req)

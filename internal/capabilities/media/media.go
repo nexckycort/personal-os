@@ -4,15 +4,16 @@ package media
 
 import (
 	"context"
+	"math"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/godbus/dbus/v5"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 const (
@@ -100,7 +101,7 @@ func toInt64(v any) int64 {
 	case int64:
 		return n
 	case uint64:
-		return int64(n)
+		return int64(min(n, math.MaxInt64))
 	case int32:
 		return int64(n)
 	case uint32:
@@ -274,7 +275,6 @@ func RegisterWith(reg *actions.Registry, _ capabilities.Deps, b Bus) {
 		{"media.stop", "Stop", "Stop playback"},
 	}
 	for _, c := range controls {
-		c := c
 		def := actions.Definition{ID: c.id, Name: c.method, Description: c.desc, Category: "media", Capability: "media",
 			Risk: protocol.RiskWrite, Permissions: []string{"media.write"}, Timeout: 5 * time.Second, Dependencies: []string{"mpris"},
 			Idempotent: c.method == "Play" || c.method == "Pause" || c.method == "Stop"}

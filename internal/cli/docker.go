@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/containers"
+	"github.com/nexckycort/personal-os/internal/capabilities/containers"
 )
 
 func init() { addCommand(newDockerCmd) }
@@ -92,12 +92,13 @@ func newDockerCmd(app *App) *cobra.Command {
 					return app.PrintJSON(out)
 				}
 				for _, l := range out.Lines {
-					if app.JSON {
+					switch {
+					case app.JSON:
 						b, _ := json.Marshal(l)
 						fmt.Fprintln(app.Stdout, string(b))
-					} else if l.Stream == "stderr" {
+					case l.Stream == "stderr":
 						fmt.Fprintln(app.Stdout, app.red(l.Text))
-					} else {
+					default:
 						fmt.Fprintln(app.Stdout, l.Text)
 					}
 				}
@@ -142,7 +143,7 @@ func newDockerCmd(app *App) *cobra.Command {
 				t := Table(w)
 				fmt.Fprintln(t, "ID\tTAGS\tSIZE\tCREATED")
 				for _, im := range out.Images {
-					fmt.Fprintf(t, "%s\t%s\t%s\t%s\n", im.ID, strings.Join(im.Tags, ", "), Bytes(uint64(im.Size)), im.Created.Local().Format("2006-01-02"))
+					fmt.Fprintf(t, "%s\t%s\t%s\t%s\n", im.ID, strings.Join(im.Tags, ", "), SizeBytes(im.Size), im.Created.Local().Format("2006-01-02"))
 				}
 				t.Flush()
 			})

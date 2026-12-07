@@ -13,21 +13,21 @@ import (
 	"os"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/approvals"
-	"personal-os/internal/audit"
-	"personal-os/internal/buildinfo"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/config"
-	"personal-os/internal/database"
-	"personal-os/internal/discovery"
-	"personal-os/internal/events"
-	"personal-os/internal/permissions"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
-	"personal-os/internal/security"
-	"personal-os/internal/tasks"
-	"personal-os/internal/transport"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/approvals"
+	"github.com/nexckycort/personal-os/internal/audit"
+	"github.com/nexckycort/personal-os/internal/buildinfo"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/discovery"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/permissions"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/tasks"
+	"github.com/nexckycort/personal-os/internal/transport"
 )
 
 // Options configure a daemon run.
@@ -70,8 +70,9 @@ func Build(ctx context.Context, o Options, deps capabilities.Deps) (*Core, error
 	aprs := approvals.New(db.DB, o.Config.Security.ApprovalTTL.Duration)
 	aud := audit.New(db.DB)
 	tm := tasks.New(ctx, db.DB, bus)
+	tm.Log = o.Log
 	if n, err := tm.Reconcile(ctx); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, err
 	} else if n > 0 {
 		o.Log.Warn("marked interrupted tasks from previous run", "count", n)
@@ -103,7 +104,7 @@ func Build(ctx context.Context, o Options, deps capabilities.Deps) (*Core, error
 	// Automations and the scheduler need the dispatcher (they execute actions
 	// through it), so they are wired after it exists.
 	if err := wireProductivity(ctx, reg, deps, disp, perms, aprs, tm); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, err
 	}
 	return &Core{DB: db, Registry: reg, Bus: bus, Tasks: tm, Dispatcher: disp, API: api}, nil
@@ -137,7 +138,7 @@ func Serve(ctx context.Context, o Options) error {
 	if socket == "" {
 		socket = o.Paths.Socket
 	}
-	ln, err := transport.Listen(socket)
+	ln, err := transport.ListenContext(ctx, socket)
 	if err != nil {
 		if errors.Is(err, transport.ErrDaemonRunning) {
 			return fmt.Errorf("%w (%s)", err, socket)
@@ -146,7 +147,7 @@ func Serve(ctx context.Context, o Options) error {
 	}
 	cls, err := security.NewClassifier()
 	if err != nil {
-		ln.Close()
+		_ = ln.Close()
 		return err
 	}
 	srv := &http.Server{
@@ -172,11 +173,13 @@ func Serve(ctx context.Context, o Options) error {
 		}
 	}
 	o.Log.Info("daemon shutting down")
-	shutdownCtx, scancel := context.WithTimeout(context.Background(), 10*time.Second)
+	// ctx is already cancelled here; shutdown gets its own bounded deadline
+	// while keeping ctx's values.
+	shutdownCtx, scancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer scancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		o.Log.Warn("http shutdown", "err", err)
-		srv.Close()
+		_ = srv.Close()
 	}
 	cancel() // interrupt tasks
 	if !core.Tasks.Wait(5 * time.Second) {

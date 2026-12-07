@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"time"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Log writes and reads audit entries.

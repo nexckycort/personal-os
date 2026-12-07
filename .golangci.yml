@@ -1,0 +1,91 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    # correctness
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - nilerr
+    - nilnesserr
+    - errorlint
+    - bodyclose
+    - rowserrcheck
+    - sqlclosecheck
+    - noctx
+    - contextcheck
+    - durationcheck
+    - copyloopvar
+    - fatcontext
+    # security
+    - gosec
+    # style / modern Go
+    - gocritic
+    - misspell
+    - revive
+    - unconvert
+    - usestdlibvars
+    - modernize
+    - perfsprint
+    - sloglint
+    - errname
+    - nolintlint
+  settings:
+    errcheck:
+      exclude-functions:
+        - (*text/tabwriter.Writer).Flush
+        - (net/http.ResponseWriter).Write
+    gosec:
+      excludes:
+        # pc is a system-control tool: executing tools with validated,
+        # argv-separated arguments (never a shell) and reading files under
+        # resolved paths are its job. Path containment for user-supplied
+        # paths is enforced with openat2(RESOLVE_BENEATH) in internal/capabilities/files.
+        - G204 # subprocess launched with variable
+        - G304 # file inclusion via variable
+        - G104 # unchecked errors: duplicates errcheck, which honours the exclusions above
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: exported
+          disabled: true # internal packages; package docs are enforced in review
+        - name: package-comments
+        - name: var-naming
+        - name: error-strings
+        - name: error-naming
+        - name: receiver-naming
+        - name: indent-error-flow
+        - name: unused-parameter
+          disabled: true
+    sloglint:
+      kv-only: true
+  exclusions:
+    generated: strict
+    presets:
+      - std-error-handling # fmt.Fprint*, Close, os.Remove... (same preset as most Go OSS repos)
+      - common-false-positives
+    rules:
+      - path: _test\.go
+        linters: [errcheck, gosec, noctx, bodyclose, perfsprint, contextcheck]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/nexckycort/personal-os
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

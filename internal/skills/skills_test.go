@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	embedded "personal-os/skills"
+	embedded "github.com/nexckycort/personal-os/skills"
 )
 
 func testFS() fstest.MapFS {

@@ -22,9 +22,9 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 
-	"personal-os/internal/daemon"
-	"personal-os/internal/dashboard"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/daemon"
+	"github.com/nexckycort/personal-os/internal/dashboard"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // named lists every exported wire type, in output order.
@@ -268,9 +268,11 @@ func openAPI(schemas map[string]*jsonschema.Schema) ([]byte, error) {
 func opID(o op) string {
 	parts := strings.FieldsFunc(o.Path, func(r rune) bool { return r == '/' || r == '{' || r == '}' })
 	id := strings.ToLower(o.Method)
+	var idSb271 strings.Builder
 	for _, p := range parts {
-		id += strings.ToUpper(p[:1]) + p[1:]
+		idSb271.WriteString(strings.ToUpper(p[:1]) + p[1:])
 	}
+	id += idSb271.String()
 	return id
 }
 

@@ -73,7 +73,7 @@ func (p Paths) EnsureDirs() error {
 			return err
 		}
 		// MkdirAll does not tighten existing directories.
-		if err := os.Chmod(d, 0o700); err != nil {
+		if err := os.Chmod(d, 0o700); err != nil { //nolint:gosec // G302: a directory needs the x bit; 0700 is owner-only
 			return err
 		}
 	}

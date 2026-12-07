@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
 )
 
 type fake struct{ got []Notification }

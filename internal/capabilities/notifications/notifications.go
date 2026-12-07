@@ -5,16 +5,18 @@ package notifications
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/godbus/dbus/v5"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 const (
@@ -46,7 +48,7 @@ type DBusSender struct{}
 func (DBusSender) Available(ctx context.Context) error {
 	conn, err := dbus.SessionBus()
 	if err != nil {
-		return fmt.Errorf("session D-Bus unreachable: %v", err)
+		return fmt.Errorf("session D-Bus unreachable: %w", err)
 	}
 	var has bool
 	if err := conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.NameHasOwner", 0, busName).Store(&has); err != nil {
@@ -86,19 +88,19 @@ type SendInput struct {
 // Validate implements actions.Validator.
 func (s *SendInput) Validate() error {
 	if strings.TrimSpace(s.Summary) == "" || utf8.RuneCountInString(s.Summary) > 256 {
-		return fmt.Errorf("summary must be 1-256 characters")
+		return errors.New("summary must be 1-256 characters")
 	}
 	if utf8.RuneCountInString(s.Body) > 4096 {
-		return fmt.Errorf("body must be at most 4096 characters")
+		return errors.New("body must be at most 4096 characters")
 	}
 	if len(s.Icon) > 256 || strings.ContainsAny(s.Icon, "\x00") {
-		return fmt.Errorf("invalid icon")
+		return errors.New("invalid icon")
 	}
 	if s.TimeoutMS < 0 || s.TimeoutMS > 600000 {
-		return fmt.Errorf("timeout_ms must be between 0 and 600000")
+		return errors.New("timeout_ms must be between 0 and 600000")
 	}
 	if _, ok := urgencies[s.Urgency]; !ok {
-		return fmt.Errorf("urgency must be low, normal or critical")
+		return errors.New("urgency must be low, normal or critical")
 	}
 	return nil
 }
@@ -132,13 +134,15 @@ func RegisterWith(reg *actions.Registry, _ capabilities.Deps, s Sender) {
 		Dependencies: []string{"org.freedesktop.Notifications"},
 		Summarize: func(raw json.RawMessage) string {
 			var in SendInput
-			json.Unmarshal(raw, &in)
+			if json.Unmarshal(raw, &in) != nil {
+				return "send a notification"
+			}
 			return fmt.Sprintf("notify %q", in.Summary)
 		},
 	}, func(ctx context.Context, in SendInput, _ *actions.Exec) (Sent, error) {
 		t := int32(-1)
 		if in.TimeoutMS > 0 {
-			t = int32(in.TimeoutMS)
+			t = int32(min(in.TimeoutMS, math.MaxInt32)) // validated to <= 600000
 		}
 		id, err := s.Send(ctx, Notification{AppName: appName, Summary: in.Summary, Body: in.Body, Icon: in.Icon, Urgency: urgencies[in.Urgency], TimeoutMS: t})
 		return Sent{ID: id}, err

@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/network"
+	"github.com/nexckycort/personal-os/internal/capabilities/network"
 )
 
 func init() { addCommand(newNetCmd) }

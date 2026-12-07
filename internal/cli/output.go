@@ -11,8 +11,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"personal-os/internal/client"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/client"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Exit codes (documented in docs/development/cli.md).
@@ -52,8 +52,7 @@ func exitCodeFor(err error) int {
 	if errors.Is(err, client.ErrDaemonUnavailable) {
 		return ExitDaemonUnavailable
 	}
-	var pe *protocol.Error
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*protocol.Error](err); ok {
 		switch pe.Code {
 		case protocol.CodePermissionDenied, protocol.CodeUnauthenticated, protocol.CodePrivilegeRequired:
 			return ExitPermissionDenied
@@ -90,7 +89,7 @@ func writeJSONError(w io.Writer, err error) {
 	}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
-	enc.Encode(jsonError{Error: pe})
+	_ = enc.Encode(jsonError{Error: pe}) // nothing useful to do if stdout is gone
 }
 
 // PrintJSON writes v as indented JSON on stdout.
@@ -135,6 +134,15 @@ func Bytes(n uint64) string {
 		exp++
 	}
 	return fmt.Sprintf("%.1f %ciB", float64(n)/float64(div), "KMGTPE"[exp])
+}
+
+// SizeBytes renders a signed size (as reported by APIs using int64); negative
+// values mean "unknown".
+func SizeBytes(n int64) string {
+	if n < 0 {
+		return "-"
+	}
+	return Bytes(uint64(n))
 }
 
 // isTerminal reports whether f is a terminal.

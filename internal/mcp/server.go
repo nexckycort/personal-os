@@ -11,8 +11,8 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"personal-os/internal/buildinfo"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/buildinfo"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Daemon is the subset of the daemon client used by the MCP server.

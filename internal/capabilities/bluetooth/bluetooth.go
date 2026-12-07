@@ -5,16 +5,16 @@ package bluetooth
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/godbus/dbus/v5"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 const (
@@ -207,7 +207,7 @@ type ScanInput struct {
 // Validate implements actions.Validator.
 func (s *ScanInput) Validate() error {
 	if s.Seconds < 0 || s.Seconds > 30 {
-		return fmt.Errorf("seconds must be between 1 and 30")
+		return errors.New("seconds must be between 1 and 30")
 	}
 	return nil
 }
@@ -220,7 +220,7 @@ type DeviceInput struct {
 // Validate implements actions.Validator.
 func (d *DeviceInput) Validate() error {
 	if strings.TrimSpace(d.Device) == "" {
-		return fmt.Errorf("device is required")
+		return errors.New("device is required")
 	}
 	return nil
 }
@@ -322,7 +322,8 @@ func RegisterWith(reg *actions.Registry, _ capabilities.Deps, bz BlueZ) {
 		case <-time.After(time.Duration(secs) * time.Second):
 		case <-ctx.Done():
 		}
-		bz.Call(context.WithoutCancel(ctx), dbus.ObjectPath(a.Path), "Adapter1.StopDiscovery")
+		// Best effort: discovery also stops on its own when the client disconnects.
+		_ = bz.Call(context.WithoutCancel(ctx), dbus.ObjectPath(a.Path), "Adapter1.StopDiscovery")
 		_, ds, err := load(context.WithoutCancel(ctx))
 		return DeviceList{Devices: ds}, err
 	})
@@ -332,7 +333,9 @@ func RegisterWith(reg *actions.Registry, _ capabilities.Deps, bz BlueZ) {
 		def.ID, def.Name, def.Description, def.RequiresConfirmation = id, method, desc, confirm
 		def.Summarize = func(raw json.RawMessage) string {
 			var in DeviceInput
-			json.Unmarshal(raw, &in)
+			if json.Unmarshal(raw, &in) != nil {
+				return strings.ToLower(method) + " a Bluetooth device"
+			}
 			return strings.ToLower(method) + " Bluetooth device " + in.Device
 		}
 		actions.Register(reg, def, func(ctx context.Context, in DeviceInput, _ *actions.Exec) (Device, error) {

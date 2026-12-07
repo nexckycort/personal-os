@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/config"
 )
 
 func TestDropInRoundTrip(t *testing.T) {

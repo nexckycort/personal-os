@@ -10,8 +10,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/packages"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/capabilities/packages"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func init() { addCommand(newPkgCmd) }
@@ -124,7 +124,9 @@ func scRunPkgChange(app *App, c *cobra.Command, id string, input any) error {
 	}
 	if resp.TaskID == "" {
 		var out packages.ChangeOutput
-		json.Unmarshal(resp.Output, &out)
+		if err := json.Unmarshal(resp.Output, &out); err != nil {
+			return fmt.Errorf("decode %s output: %w", id, err)
+		}
 		return app.Output(out, func(w io.Writer) { scPrintChange(w, out) })
 	}
 	if !app.Quiet && !app.JSON {
@@ -151,7 +153,9 @@ func scRunPkgChange(app *App, c *cobra.Command, id string, input any) error {
 			return t.Error
 		}
 		var out packages.ChangeOutput
-		json.Unmarshal(t.Result, &out)
+		if err := json.Unmarshal(t.Result, &out); err != nil {
+			return fmt.Errorf("decode task %s result: %w", t.ID, err)
+		}
 		return app.Output(out, func(w io.Writer) { scPrintChange(w, out) })
 	}
 }

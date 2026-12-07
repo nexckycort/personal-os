@@ -3,14 +3,15 @@ package windows
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // ForEnvironment returns the compositor adapter for the detected session,
@@ -69,8 +70,8 @@ func Resolve(ws []Window, q string) []Window {
 }
 
 func lastDot(s string) string {
-	if i := strings.LastIndex(s, "."); i >= 0 {
-		return s[i+1:]
+	if _, after, ok := strings.CutLast(s, "."); ok {
+		return after
 	}
 	return s
 }
@@ -98,7 +99,7 @@ type Target struct {
 // Validate implements actions.Validator.
 func (t *Target) Validate() error {
 	if strings.TrimSpace(t.Window) == "" {
-		return fmt.Errorf("window is required")
+		return errors.New("window is required")
 	}
 	return nil
 }
@@ -112,10 +113,10 @@ type Move struct {
 // Validate implements actions.Validator.
 func (m *Move) Validate() error {
 	if strings.TrimSpace(m.Window) == "" {
-		return fmt.Errorf("window is required")
+		return errors.New("window is required")
 	}
 	if m.Desktop < 1 || m.Desktop > 64 {
-		return fmt.Errorf("desktop must be between 1 and 64")
+		return errors.New("desktop must be between 1 and 64")
 	}
 	return nil
 }
@@ -180,7 +181,7 @@ func RegisterWith(reg *actions.Registry, d capabilities.Deps, fixed Compositor) 
 			if len(m) == 0 {
 				return Result{}, protocol.Errorf(protocol.CodeNotFound, "no window matches %q", q)
 			}
-			if len(m) > 1 && !(pickFirstSameApp && sameApp(m)) {
+			if len(m) > 1 && (!pickFirstSameApp || !sameApp(m)) {
 				return Result{}, Ambiguous(q, m)
 			}
 			if err := c.Do(ctx, m[0].ID, name, desktop); err != nil {
@@ -192,7 +193,9 @@ func RegisterWith(reg *actions.Registry, d capabilities.Deps, fixed Compositor) 
 	summarize := func(verb string) func(json.RawMessage) string {
 		return func(raw json.RawMessage) string {
 			var t Target
-			json.Unmarshal(raw, &t)
+			if json.Unmarshal(raw, &t) != nil {
+				return verb + " a window"
+			}
 			return fmt.Sprintf("%s window %q", verb, t.Window)
 		}
 	}

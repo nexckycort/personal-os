@@ -8,12 +8,13 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/daemon"
+	"github.com/nexckycort/personal-os/internal/daemon"
 )
 
 func init() { addCommand(newDaemonCmd) }
@@ -37,11 +38,12 @@ func newDaemonCmd(app *App) *cobra.Command {
 				return fmt.Errorf("config: %w", err)
 			}
 			level := slog.LevelInfo
-			if app.Verbose || cfg.Daemon.LogLevel == "debug" {
+			switch {
+			case app.Verbose || cfg.Daemon.LogLevel == "debug":
 				level = slog.LevelDebug
-			} else if cfg.Daemon.LogLevel == "warn" {
+			case cfg.Daemon.LogLevel == "warn":
 				level = slog.LevelWarn
-			} else if cfg.Daemon.LogLevel == "error" {
+			case cfg.Daemon.LogLevel == "error":
 				level = slog.LevelError
 			}
 			log := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
@@ -90,7 +92,7 @@ func systemctlCmd(app *App, verb, short, unit string) *cobra.Command {
 				return &exitError{code: ExitUnavailable, err: fmt.Errorf("%s is not installed; run `pc install` first (or use `pc %s serve` in the foreground)", unit, map[string]string{DaemonUnit: "daemon", DashboardUnit: "dash"}[unit])}
 			}
 			if out, err := systemctl(ctx, verb, unit); err != nil {
-				return fmt.Errorf("systemctl --user %s %s: %v: %s", verb, unit, err, out)
+				return fmt.Errorf("systemctl --user %s %s: %w: %s", verb, unit, err, out)
 			}
 			if verb == "start" || verb == "restart" {
 				if err := waitActive(ctx, unit); err != nil {
@@ -172,7 +174,7 @@ func logsCmd(app *App, unit string) *cobra.Command {
 		Use: "logs", Short: "Show service logs from journald", Args: cobra.NoArgs,
 		Example: "  pc daemon logs --follow\n  pc dash logs -n 200",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			args := []string{"--user", "-u", unit, "-n", fmt.Sprint(lines), "--no-pager"}
+			args := []string{"--user", "-u", unit, "-n", strconv.Itoa(lines), "--no-pager"}
 			if follow {
 				args = append(args, "-f")
 			}
@@ -183,11 +185,11 @@ func logsCmd(app *App, unit string) *cobra.Command {
 			}
 			c := exec.CommandContext(cmd.Context(), "journalctl", args...)
 			c.Stdout, c.Stderr = app.Stdout, app.Stderr
-			err := c.Run()
-			if cmd.Context().Err() != nil {
-				return nil
+			// Ctrl+C on --follow kills journalctl; that is a normal exit.
+			if err := c.Run(); err != nil && cmd.Context().Err() == nil {
+				return err
 			}
-			return err
+			return nil
 		},
 	}
 	cmd.Flags().BoolVarP(&follow, "follow", "f", false, "follow new log lines")

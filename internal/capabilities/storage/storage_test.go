@@ -3,7 +3,7 @@ package storage
 import (
 	"testing"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 const lsblkJSON = `{"blockdevices":[

@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Trash implements the FreeDesktop.org Trash specification for the home
@@ -46,7 +46,7 @@ func (t Trash) open() (filesFD, infoFD int, err error) {
 	}
 	infoFD, err = unix.Open(filepath.Join(t.Dir, "info"), unix.O_PATH|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
 	if err != nil {
-		unix.Close(filesFD)
+		_ = unix.Close(filesFD)
 		return -1, -1, mapErrno(err, t.Dir)
 	}
 	return filesFD, infoFD, nil
@@ -66,7 +66,7 @@ func (t Trash) reserveInfo(infoFD int, base, original string, now time.Time) (st
 	content := fmt.Sprintf("[Trash Info]\nPath=%s\nDeletionDate=%s\n", encodePath(original), now.Format("2006-01-02T15:04:05"))
 	ext := filepath.Ext(base)
 	stem := strings.TrimSuffix(base, ext)
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		id := base
 		if i > 0 {
 			id = fmt.Sprintf("%s.%d%s", stem, i+1, ext)
@@ -82,7 +82,7 @@ func (t Trash) reserveInfo(infoFD int, base, original string, now time.Time) (st
 		_, werr := f.WriteString(content)
 		cerr := f.Close()
 		if werr != nil || cerr != nil {
-			unix.Unlinkat(infoFD, id+".trashinfo", 0)
+			_ = unix.Unlinkat(infoFD, id+".trashinfo", 0)
 			return "", protocol.Errorf(protocol.CodeInternal, "write trash info failed")
 		}
 		return id, nil
@@ -123,7 +123,7 @@ func (t Trash) Put(s *Sandbox, p string, dryRun bool) (TrashItem, error) {
 		return TrashItem{}, err
 	}
 	if err := unix.Renameat2(h.ParentF, h.Name, filesFD, id, unix.RENAME_NOREPLACE); err != nil {
-		unix.Unlinkat(infoFD, id+".trashinfo", 0)
+		_ = unix.Unlinkat(infoFD, id+".trashinfo", 0)
 		if errors.Is(err, unix.EXDEV) {
 			return TrashItem{}, protocol.Errorf(protocol.CodeConflict, "%s is on a different filesystem than the home trash; trashing it is not supported", h.Path)
 		}
@@ -154,7 +154,7 @@ func parseInfo(b []byte) (string, time.Time, error) {
 		}
 	}
 	if path == "" {
-		return "", when, fmt.Errorf("missing Path")
+		return "", when, errors.New("missing Path")
 	}
 	return path, when, nil
 }
@@ -223,7 +223,7 @@ func (t Trash) Restore(s *Sandbox, id string, dryRun bool) (TrashItem, error) {
 	}
 	f := os.NewFile(uintptr(ifd), id)
 	b, err := readAllLimit(f, 64<<10)
-	f.Close()
+	_ = f.Close()
 	if err != nil {
 		return TrashItem{}, protocol.Errorf(protocol.CodeInternal, "read trash info: %v", err)
 	}
@@ -246,7 +246,9 @@ func (t Trash) Restore(s *Sandbox, id string, dryRun bool) (TrashItem, error) {
 		}
 		return TrashItem{}, mapErrno(err, dh.Path)
 	}
-	unix.Unlinkat(infoFD, id+".trashinfo", 0)
+	// The item is restored; a leftover .trashinfo only lists a missing entry
+	// (ListTrash skips it), so its removal is best effort.
+	_ = unix.Unlinkat(infoFD, id+".trashinfo", 0)
 	return item, nil
 }
 
@@ -263,7 +265,7 @@ type limitReader struct {
 
 func (l *limitReader) Read(p []byte) (int, error) {
 	if l.n <= 0 {
-		return 0, fmt.Errorf("file too large")
+		return 0, errors.New("file too large")
 	}
 	if int64(len(p)) > l.n {
 		p = p[:l.n]

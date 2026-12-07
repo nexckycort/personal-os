@@ -15,7 +15,7 @@ import (
 	"errors"
 	"time"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Store persists approvals.

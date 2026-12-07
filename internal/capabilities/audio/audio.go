@@ -3,16 +3,17 @@ package audio
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // MaxVolume is the upper bound accepted for volumes (percent).
@@ -108,7 +109,7 @@ type VolumeStep struct {
 // Validate implements actions.Validator.
 func (v *VolumeStep) Validate() error {
 	if v.Step < 1 || v.Step > 100 {
-		return fmt.Errorf("step must be between 1 and 100")
+		return errors.New("step must be between 1 and 100")
 	}
 	return nil
 }
@@ -133,7 +134,7 @@ type SelectDevice struct {
 // Validate implements actions.Validator.
 func (s *SelectDevice) Validate() error {
 	if s.Device == "" {
-		return fmt.Errorf("device is required")
+		return errors.New("device is required")
 	}
 	return nil
 }
@@ -170,6 +171,7 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 			if rt == "" {
 				return protocol.Availability{Status: protocol.Unavailable, Reason: "XDG_RUNTIME_DIR is not set; PipeWire socket cannot be located"}
 			}
+			//nolint:gosec // G703: XDG_RUNTIME_DIR comes from the daemon's own session environment and is only stat-ed
 			if _, err := os.Stat(filepath.Join(rt, "pipewire-0")); err != nil {
 				return protocol.Availability{Status: protocol.Unavailable, Reason: "PipeWire is not running for this user (no pipewire-0 socket)"}
 			}
@@ -276,7 +278,9 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 	def.DryRun, def.Idempotent = true, true
 	def.Summarize = func(raw json.RawMessage) string {
 		var v VolumeSet
-		json.Unmarshal(raw, &v)
+		if json.Unmarshal(raw, &v) != nil {
+			return "set volume"
+		}
 		return fmt.Sprintf("set volume to %d%%", v.Volume)
 	}
 	actions.Register(reg, def, func(ctx context.Context, in VolumeSet, x *actions.Exec) (VolumeState, error) {

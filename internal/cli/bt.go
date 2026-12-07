@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/bluetooth"
+	"github.com/nexckycort/personal-os/internal/capabilities/bluetooth"
 )
 
 func init() { addCommand(newBTCmd) }

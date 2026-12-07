@@ -3,6 +3,7 @@ package protocol
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 )
 
@@ -55,9 +56,7 @@ func Errorf(code, format string, args ...any) *Error {
 func (e *Error) WithDetail(k string, v any) *Error {
 	c := *e
 	c.Details = make(map[string]any, len(e.Details)+1)
-	for kk, vv := range e.Details {
-		c.Details[kk] = vv
-	}
+	maps.Copy(c.Details, e.Details)
 	c.Details[k] = v
 	return &c
 }
@@ -76,8 +75,7 @@ func AsError(err error) *Error {
 	if err == nil {
 		return nil
 	}
-	var pe *Error
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*Error](err); ok {
 		return pe
 	}
 	return &Error{Code: CodeInternal, Message: err.Error()}

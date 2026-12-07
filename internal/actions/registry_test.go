@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 type volIn struct {

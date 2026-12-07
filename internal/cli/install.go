@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,8 +12,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/doctor"
-	"personal-os/internal/install"
+	"github.com/nexckycort/personal-os/internal/doctor"
+	"github.com/nexckycort/personal-os/internal/install"
 )
 
 func init() {
@@ -129,7 +130,7 @@ func newUninstallCmd(app *App) *cobra.Command {
 				p := app.Paths()
 				fmt.Fprintf(app.Stderr, "This permanently deletes %s, %s, %s and %s.\n", p.ConfigDir, p.DataDir, p.StateDir, p.CacheDir)
 				if !app.confirm("Delete all Personal OS data and configuration?") {
-					return &exitError{code: ExitError, err: fmt.Errorf("purge not confirmed (requires an interactive terminal)")}
+					return &exitError{code: ExitError, err: errors.New("purge not confirmed (requires an interactive terminal)")}
 				}
 			}
 			if err := in.Uninstall(cmd.Context(), purge); err != nil {

@@ -2,17 +2,16 @@ package telemetry
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
-	"personal-os/internal/capabilities/system"
-	"personal-os/internal/database"
-	"personal-os/internal/events"
-	"personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/capabilities/system"
+	"github.com/nexckycort/personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
 )
 
 func TestHistoryStoreQueryPrune(t *testing.T) {
@@ -24,7 +23,7 @@ func TestHistoryStoreQueryPrune(t *testing.T) {
 	defer db.Close()
 	now := time.Now()
 	temp := 55.0
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		m := system.Metrics{Time: now.Add(-time.Duration(i) * time.Minute)}
 		m.CPU.UsagePercent = float64(i)
 		m.Memory.Used = 100
@@ -65,12 +64,11 @@ func fixtureSampler(t *testing.T) *system.Sampler {
 
 func TestCollectorIdleWithoutSubscribers(t *testing.T) {
 	bus := events.New()
-	c := &Collector{Sampler: fixtureSampler(t), Bus: bus, Interval: 20 * time.Millisecond, Idle: 10 * time.Millisecond, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	c := &Collector{Sampler: fixtureSampler(t), Bus: bus, Interval: 20 * time.Millisecond, Idle: 10 * time.Millisecond, Log: slog.New(slog.DiscardHandler)}
 	if c.Active() {
 		t.Fatal("must be idle without subscribers or history")
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	go c.Run(ctx)
 	sub := bus.Subscribe(4, EventMetrics)
 	defer sub.Close()

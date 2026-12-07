@@ -8,12 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func code(err error) string {
-	var pe *protocol.Error
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*protocol.Error](err); ok {
 		return pe.Code
 	}
 	if err == nil {
@@ -146,8 +145,9 @@ func TestMutations(t *testing.T) {
 	if _, err := sb.Rename(filepath.Join(allowed, "d", "a.txt"), "b.txt", false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := sb.Rename(filepath.Join(allowed, "d", "b.txt"), "sub", false); err == nil {
-		// "sub" does not exist inside d, so this is a plain rename.
+	// "sub" does not exist inside d, so this is a plain rename.
+	if _, err := sb.Rename(filepath.Join(allowed, "d", "b.txt"), "sub", false); err != nil {
+		t.Fatalf("plain rename: %v", err)
 	}
 	if _, err := sb.Move(filepath.Join(allowed, "d"), filepath.Join(allowed, "sub"), false); err != nil {
 		t.Fatal(err)

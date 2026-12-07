@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -170,7 +171,7 @@ func parseHexAddr(s string) (string, int, error) {
 		raw[i], raw[i+1], raw[i+2], raw[i+3] = raw[i+3], raw[i+2], raw[i+1], raw[i]
 	}
 	if len(raw) != 4 && len(raw) != 16 {
-		return "", 0, fmt.Errorf("bad address length")
+		return "", 0, errors.New("bad address length")
 	}
 	return net.IP(raw).String(), int(p), nil
 }

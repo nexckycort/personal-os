@@ -15,9 +15,9 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"personal-os/internal/buildinfo"
-	"personal-os/internal/client"
-	"personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/buildinfo"
+	"github.com/nexckycort/personal-os/internal/client"
+	"github.com/nexckycort/personal-os/internal/config"
 )
 
 // Check statuses.
@@ -92,7 +92,8 @@ func SystemctlRunner() func(ctx context.Context, args ...string) (string, error)
 		bin = "systemctl"
 	}
 	return func(ctx context.Context, args ...string) (string, error) {
-		out, err := exec.CommandContext(ctx, bin, append([]string{"--user"}, args...)...).CombinedOutput()
+		// PC_SYSTEMCTL is a test hook set by the same user that runs pc.
+		out, err := exec.CommandContext(ctx, bin, append([]string{"--user"}, args...)...).CombinedOutput() //nolint:gosec // G702: binary comes from the invoking user's own env
 		return strings.TrimSpace(string(out)), err
 	}
 }
@@ -196,11 +197,12 @@ func Run(ctx context.Context, e Env) Report {
 	if st, err := os.Lstat(e.Paths.Socket); err != nil {
 		add("daemon", "socket", Warn, e.Paths.Socket+" not present (daemon stopped?)", "pc daemon start")
 	} else {
-		if st.Mode()&os.ModeSocket == 0 {
+		switch {
+		case st.Mode()&os.ModeSocket == 0:
 			add("daemon", "socket", Fail, e.Paths.Socket+" is not a socket", "stop the daemon and remove the file")
-		} else if st.Mode().Perm() != 0o600 {
+		case st.Mode().Perm() != 0o600:
 			add("daemon", "socket", Fail, fmt.Sprintf("socket permissions %o, expected 600", st.Mode().Perm()), "restart the daemon")
-		} else {
+		default:
 			add("daemon", "socket", OK, e.Paths.Socket+" (0600)", "")
 		}
 		cctx, cancel := context.WithTimeout(ctx, 3*time.Second)

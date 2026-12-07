@@ -15,7 +15,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
 )
 
 // Environment is a snapshot of the detected host.

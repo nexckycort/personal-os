@@ -10,10 +10,12 @@ package security
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -66,7 +68,7 @@ type PeerCred struct {
 func ReadPeerCred(c net.Conn) (PeerCred, error) {
 	uc, ok := c.(*net.UnixConn)
 	if !ok {
-		return PeerCred{}, fmt.Errorf("not a unix connection")
+		return PeerCred{}, errors.New("not a unix connection")
 	}
 	raw, err := uc.SyscallConn()
 	if err != nil {
@@ -116,7 +118,7 @@ func NewClassifier() (*Classifier, error) {
 // dashboard server, anything else → CLI). Any other executable is "unknown".
 func (c *Classifier) Classify(cred PeerCred) Identity {
 	id := Identity{Kind: KindUnknown, UID: cred.UID, PID: cred.PID}
-	procDir := filepath.Join(c.ProcRoot, fmt.Sprint(cred.PID))
+	procDir := filepath.Join(c.ProcRoot, strconv.Itoa(cred.PID))
 	exe, err := os.Readlink(filepath.Join(procDir, "exe"))
 	if err == nil {
 		id.Exe = strings.TrimSuffix(exe, " (deleted)")

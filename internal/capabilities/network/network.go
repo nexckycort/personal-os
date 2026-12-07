@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Status is the output of network.status.
@@ -236,7 +236,7 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 			for _, s := range ParseProcNet(p, b) {
 				switch in.State {
 				case "listen":
-					if s.State != "listen" && !(strings.HasPrefix(p, "udp") && s.State == "unconn") {
+					if s.State != "listen" && (!strings.HasPrefix(p, "udp") || s.State != "unconn") {
 						continue
 					}
 				case "established":

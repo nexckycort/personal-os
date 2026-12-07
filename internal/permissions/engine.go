@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"personal-os/internal/protocol"
-	"personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/security"
 )
 
 // Known permissions. Actions must only use permissions from this list.

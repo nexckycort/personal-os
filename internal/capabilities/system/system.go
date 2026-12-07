@@ -6,16 +6,17 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/discovery"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/discovery"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Info is the output of system.info.
@@ -113,7 +114,7 @@ func ParseMeminfo(b []byte) (Memory, error) {
 		vals[k] = v
 	}
 	if vals["MemTotal"] == 0 {
-		return Memory{}, fmt.Errorf("meminfo: MemTotal missing")
+		return Memory{}, errors.New("meminfo: MemTotal missing")
 	}
 	m := Memory{
 		Total: vals["MemTotal"], Available: vals["MemAvailable"], Free: vals["MemFree"],
@@ -137,7 +138,7 @@ func (r Reader) ReadUptime() (Uptime, error) {
 	}
 	f := strings.Fields(string(b))
 	if len(f) < 1 {
-		return Uptime{}, fmt.Errorf("uptime: unexpected format")
+		return Uptime{}, errors.New("uptime: unexpected format")
 	}
 	s, err := strconv.ParseFloat(f[0], 64)
 	if err != nil {
@@ -162,7 +163,7 @@ func (r Reader) ReadLoad() (Load, error) {
 	}
 	f := strings.Fields(string(b))
 	if len(f) < 3 {
-		return Load{}, fmt.Errorf("loadavg: unexpected format")
+		return Load{}, errors.New("loadavg: unexpected format")
 	}
 	var l Load
 	l.Load1, _ = strconv.ParseFloat(f[0], 64)

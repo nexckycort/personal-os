@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -17,8 +18,8 @@ import (
 	"syscall"
 	"time"
 
-	"personal-os/internal/protocol"
-	"personal-os/internal/transport"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/transport"
 )
 
 // ErrDaemonUnavailable means the socket could not be reached.
@@ -77,9 +78,7 @@ func (c *Client) do(ctx context.Context, hc *http.Client, method, path string, b
 	if err != nil {
 		return 0, err
 	}
-	for k, v := range c.Header {
-		req.Header[k] = v
-	}
+	maps.Copy(req.Header, c.Header)
 	req.Header.Set(protocol.HeaderProtocol, strconv.Itoa(protocol.Version))
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -319,9 +318,7 @@ func (c *Client) Events(ctx context.Context, types []string, fn func(protocol.Ev
 	if err != nil {
 		return err
 	}
-	for k, v := range c.Header {
-		req.Header[k] = v
-	}
+	maps.Copy(req.Header, c.Header)
 	req.Header.Set(protocol.HeaderProtocol, strconv.Itoa(protocol.Version))
 	resp, err := c.stream.Do(req)
 	if err != nil {

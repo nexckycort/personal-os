@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
 )
 
 // ListeningPorts returns TCP ports in LISTEN state from /proc/net/tcp{,6}.

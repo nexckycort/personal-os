@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/database"
 )
 
 func mustTime(s string) time.Time {
@@ -148,7 +148,7 @@ func TestNoOverlap(t *testing.T) {
 	var mu sync.Mutex
 	s.Run = func(context.Context, string, string) error { mu.Lock(); n++; mu.Unlock(); <-block; return nil }
 	s.Replace(ctx, "a", []Spec{{Kind: KindEvery, Value: "1m"}}, true)
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		*now = now.Add(time.Minute)
 		s.Tick(ctx)
 	}

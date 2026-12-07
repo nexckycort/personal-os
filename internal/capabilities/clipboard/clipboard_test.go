@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 type runner struct {
@@ -41,7 +41,7 @@ func (f *fixed) Set(_ context.Context, b []byte) error { f.set = b; return nil }
 
 func get(t *testing.T, r runner) Content {
 	reg := actions.NewRegistry()
-	RegisterWith(reg, capabilities.Deps{}, &fixed{Wayland: Wayland{Runner: r}})
+	RegisterWith(reg, capabilities.Deps{}, &fixed{Runner: r})
 	a, _ := reg.Get("clipboard.get")
 	out, err := a.Run(context.Background(), json.RawMessage(`{}`), &actions.Exec{})
 	if err != nil {

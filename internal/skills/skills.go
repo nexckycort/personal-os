@@ -22,8 +22,8 @@ import (
 	"sort"
 	"strings"
 
-	"personal-os/internal/buildinfo"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/buildinfo"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // ManifestFile marks a skill directory installed by Personal OS.
@@ -117,8 +117,8 @@ func ParseFrontmatter(b []byte) (map[string]string, error) {
 		return nil, errors.New("SKILL.md must start with YAML frontmatter (---)")
 	}
 	rest := b[4:]
-	end := bytes.Index(rest, []byte("\n---"))
-	if end < 0 {
+	before, _, ok := bytes.Cut(rest, []byte("\n---"))
+	if !ok {
 		return nil, errors.New("unterminated frontmatter")
 	}
 	out := map[string]string{}
@@ -130,7 +130,7 @@ func ParseFrontmatter(b []byte) (map[string]string, error) {
 		}
 		key, folded = "", nil
 	}
-	sc := bufio.NewScanner(bytes.NewReader(rest[:end]))
+	sc := bufio.NewScanner(bytes.NewReader(before))
 	for sc.Scan() {
 		line := sc.Text()
 		if folded != nil && (strings.HasPrefix(line, "  ") || strings.TrimSpace(line) == "") {
@@ -259,8 +259,10 @@ func (c *Catalog) Status(name, root string) (SkillStatus, error) {
 		st.Status = StatusMissing
 		return st, nil
 	}
-	m, err := readManifest(dir)
-	if err != nil || m.Source != "personal-os" {
+	// A missing or unreadable manifest means the directory was not written
+	// by pc: report it as foreign (never overwritten) rather than failing.
+	m, mErr := readManifest(dir)
+	if foreign := mErr != nil || m.Source != "personal-os"; foreign {
 		st.Status = StatusForeign
 		return st, nil
 	}
@@ -298,7 +300,7 @@ func (c *Catalog) Install(name, root string, force bool) (SkillStatus, error) {
 	}
 	dir := st.Dir
 	// Write into a temp dir then swap, so a failure leaves no half skill.
-	if err := os.MkdirAll(root, 0o755); err != nil {
+	if err := os.MkdirAll(root, 0o700); err != nil {
 		return st, err
 	}
 	tmp, err := os.MkdirTemp(root, "."+name+".tmp-")
@@ -312,15 +314,15 @@ func (c *Catalog) Install(name, root string, force bool) (SkillStatus, error) {
 			return st, err
 		}
 		dst := filepath.Join(tmp, filepath.FromSlash(f))
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 			return st, err
 		}
-		if err := os.WriteFile(dst, b, 0o644); err != nil {
+		if err := os.WriteFile(dst, b, 0o600); err != nil {
 			return st, err
 		}
 	}
 	mb, _ := json.MarshalIndent(Manifest{Source: "personal-os", Skill: name, Version: buildinfo.Version, Hash: s.Hash, Files: s.Files}, "", "  ")
-	if err := os.WriteFile(filepath.Join(tmp, ManifestFile), mb, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, ManifestFile), mb, 0o600); err != nil {
 		return st, err
 	}
 	if st.Status != StatusMissing {

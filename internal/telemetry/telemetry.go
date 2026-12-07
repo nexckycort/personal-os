@@ -14,11 +14,11 @@ import (
 	"log/slog"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/capabilities/system"
-	"personal-os/internal/events"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/capabilities/system"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // EventMetrics is the event type published on each sample.
@@ -64,7 +64,9 @@ func (c *Collector) Run(ctx context.Context) {
 						c.Log.Warn("telemetry store failed", "err", err)
 					}
 					if time.Since(lastPrune) > time.Hour {
-						Prune(ctx, c.DB, c.Retention)
+						if _, err := Prune(ctx, c.DB, c.Retention); err != nil {
+							c.Log.Warn("telemetry prune failed", "err", err)
+						}
 						lastPrune = time.Now()
 					}
 				}

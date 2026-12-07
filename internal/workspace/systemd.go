@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
@@ -12,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // RunArgs builds the systemd-run argv for a process. exe must be absolute.
@@ -39,12 +40,8 @@ func RunArgs(ws Definition, p Process, exe string, pathEnv string) []string {
 		args = append(args, "--setenv=PATH="+pathEnv)
 	}
 	env := map[string]string{}
-	for k, v := range ws.Env {
-		env[k] = v
-	}
-	for k, v := range p.Env {
-		env[k] = v
-	}
+	maps.Copy(env, ws.Env)
+	maps.Copy(env, p.Env)
 	keys := make([]string, 0, len(env))
 	for k := range env {
 		keys = append(keys, k)
@@ -78,7 +75,9 @@ func ResolveExecutable(p Process, wsEnv map[string]string) (string, string, erro
 			continue
 		}
 		cand := filepath.Join(dir, p.Command)
-		if st, err := os.Stat(cand); err == nil && !st.IsDir() && st.Mode()&0o111 != 0 {
+		// The command comes from a workspace definition (workspace.configure
+		// permission) and runs with the user's own privileges by design.
+		if st, err := os.Stat(cand); err == nil && !st.IsDir() && st.Mode()&0o111 != 0 { //nolint:gosec // G703: resolving an executable in PATH, not serving a file
 			return cand, path, nil
 		}
 	}
@@ -144,7 +143,8 @@ type Systemd struct {
 // Start launches a transient unit.
 func (s Systemd) Start(ctx context.Context, args []string, unit string) error {
 	// A failed, not yet collected unit with the same name blocks systemd-run.
-	s.Runner.Run(ctx, linux.Command{Name: "systemctl", Args: []string{"--user", "reset-failed", unit}, Timeout: 5 * time.Second})
+	// Best effort: it fails harmlessly when no such unit exists.
+	_, _ = s.Runner.Run(ctx, linux.Command{Name: "systemctl", Args: []string{"--user", "reset-failed", unit}, Timeout: 5 * time.Second})
 	_, err := s.Runner.Run(ctx, linux.Command{Name: "systemd-run", Args: args, Timeout: 30 * time.Second})
 	return err
 }
@@ -210,13 +210,20 @@ func ParseJournal(b []byte) ([]LogLine, string, error) {
 			continue
 		}
 		var l LogLine
-		var ts, cur, unit string
-		json.Unmarshal(m["__REALTIME_TIMESTAMP"], &ts)
-		json.Unmarshal(m["__CURSOR"], &cur)
+		// Journal fields are optional; a missing or non-string field yields "".
+		field := func(k string) string {
+			var v string
+			if json.Unmarshal(m[k], &v) != nil {
+				return ""
+			}
+			return v
+		}
+		ts, cur := field("__REALTIME_TIMESTAMP"), field("__CURSOR")
 		// Manager messages ("Started ...") carry USER_UNIT; process output
 		// carries _SYSTEMD_USER_UNIT.
-		if json.Unmarshal(m["USER_UNIT"], &unit) != nil || unit == "" {
-			json.Unmarshal(m["_SYSTEMD_USER_UNIT"], &unit)
+		unit := field("USER_UNIT")
+		if unit == "" {
+			unit = field("_SYSTEMD_USER_UNIT")
 		}
 		if us, err := strconv.ParseInt(ts, 10, 64); err == nil {
 			l.Time = time.UnixMicro(us).UTC()
@@ -229,7 +236,9 @@ func ParseJournal(b []byte) ([]LogLine, string, error) {
 			var arr []int
 			if json.Unmarshal(m["MESSAGE"], &arr) == nil {
 				for _, v := range arr {
-					bs = append(bs, byte(v))
+					if v >= 0 && v <= 0xff {
+						bs = append(bs, byte(v))
+					}
 				}
 			}
 			msg = string(bytes.ToValidUTF8(bs, []byte("�")))

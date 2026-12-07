@@ -2,7 +2,7 @@ package automation_test
 
 import (
 	"context"
-	"io"
+	"errors"
 	"log/slog"
 	"path/filepath"
 	"sync"
@@ -10,18 +10,18 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/approvals"
-	"personal-os/internal/audit"
-	"personal-os/internal/automation"
-	"personal-os/internal/daemon"
-	"personal-os/internal/database"
-	"personal-os/internal/events"
-	"personal-os/internal/permissions"
-	"personal-os/internal/protocol"
-	"personal-os/internal/scheduler"
-	"personal-os/internal/security"
-	"personal-os/internal/tasks"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/approvals"
+	"github.com/nexckycort/personal-os/internal/audit"
+	"github.com/nexckycort/personal-os/internal/automation"
+	"github.com/nexckycort/personal-os/internal/daemon"
+	"github.com/nexckycort/personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/permissions"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/scheduler"
+	"github.com/nexckycort/personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/tasks"
 )
 
 type VolIn struct {
@@ -101,7 +101,7 @@ func setup(t *testing.T) *env {
 		return VolOut{Volume: 7}, nil
 	})
 	bus := events.New()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	log := slog.New(slog.DiscardHandler)
 	e.perms = permissions.New(db.DB)
 	e.aprs = approvals.New(db.DB, time.Minute)
 	tm := tasks.New(ctx, db.DB, bus)
@@ -132,7 +132,7 @@ func create(t *testing.T, e *env, d automation.Definition) {
 }
 
 func errCode(err error) string {
-	if pe, ok := err.(*protocol.Error); ok {
+	if pe, ok := errors.AsType[*protocol.Error](err); ok {
 		return pe.Code
 	}
 	return ""
@@ -284,14 +284,12 @@ func TestNoDuplicateRuns(t *testing.T) {
 	create(t, e, automation.Definition{Name: "slow", Steps: []automation.Step{{Action: "test.slow"}}})
 	var wg sync.WaitGroup
 	var conflicts atomic.Int32
-	for i := 0; i < 3; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range 3 {
+		wg.Go(func() {
 			if _, err := e.eng.Run(context.Background(), "slow", automation.RunOptions{}); errCode(err) == protocol.CodeConflict {
 				conflicts.Add(1)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	if conflicts.Load() != 2 {
@@ -307,7 +305,7 @@ func TestEventTriggerDebounce(t *testing.T) {
 		Triggers: []automation.Trigger{{Type: "event", Event: "network.*", Debounce: "1h"}}}, true, &en); err != nil {
 		t.Fatal(err)
 	}
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		e.eng.HandleEvent(context.Background(), protocol.Event{Type: "network.connected"})
 	}
 	e.eng.HandleEvent(context.Background(), protocol.Event{Type: "action.completed"})

@@ -7,16 +7,18 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/approvals"
-	"personal-os/internal/events"
-	"personal-os/internal/protocol"
-	"personal-os/internal/scheduler"
-	"personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/approvals"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/scheduler"
+	"github.com/nexckycort/personal-os/internal/security"
 )
 
 // Executor is the daemon Dispatcher.
@@ -76,7 +78,9 @@ func (e *Engine) Init(ctx context.Context) error {
 		e.PollInterval = time.Second
 	}
 	// Runs left active by a previous daemon are marked interrupted, never retried.
-	e.DB.ExecContext(ctx, `UPDATE automation_runs SET status = 'interrupted', finished_at = ? WHERE status IN ('running','waiting_for_approval')`, time.Now().UnixMilli())
+	if _, err := e.DB.ExecContext(ctx, `UPDATE automation_runs SET status = 'interrupted', finished_at = ? WHERE status IN ('running','waiting_for_approval')`, time.Now().UnixMilli()); err != nil {
+		return fmt.Errorf("reconcile automation runs: %w", err)
+	}
 	return e.reload(ctx)
 }
 
@@ -158,7 +162,7 @@ func (e *Engine) Save(ctx context.Context, d Definition, create bool, enabled *b
 			return rec, err
 		}
 	}
-	e.reload(ctx)
+	e.reloadOrWarn(ctx)
 	return e.Get(ctx, d.Name)
 }
 
@@ -189,17 +193,12 @@ func (e *Engine) Get(ctx context.Context, name string) (Record, error) {
 
 // List returns all automations.
 func (e *Engine) List(ctx context.Context) ([]Record, error) {
-	rows, err := e.DB.QueryContext(ctx, `SELECT name FROM automations ORDER BY name`)
+	// Names are read first and the cursor closed before the per-row Get
+	// queries, so a small connection pool never deadlocks.
+	names, err := queryNames(ctx, e.DB, `SELECT name FROM automations ORDER BY name`)
 	if err != nil {
 		return nil, err
 	}
-	var names []string
-	for rows.Next() {
-		var n string
-		rows.Scan(&n)
-		names = append(names, n)
-	}
-	rows.Close()
 	out := []Record{}
 	for _, n := range names {
 		if r, err := e.Get(ctx, n); err == nil {
@@ -224,7 +223,7 @@ func (e *Engine) Delete(ctx context.Context, name string) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return protocol.Errorf(protocol.CodeNotFound, "automation %s not found", name)
 	}
-	e.reload(ctx)
+	e.reloadOrWarn(ctx)
 	return nil
 }
 
@@ -242,7 +241,7 @@ func (e *Engine) SetEnabled(ctx context.Context, name string, enabled bool) (Rec
 			return Record{}, err
 		}
 	}
-	e.reload(ctx)
+	e.reloadOrWarn(ctx)
 	return e.Get(ctx, name)
 }
 
@@ -320,10 +319,8 @@ func (e *Engine) run(ctx context.Context, name string, o RunOptions, depth int, 
 	if depth > MaxDepth {
 		return RunRecord{}, protocol.Errorf(protocol.CodeInvalidInput, "automation nesting deeper than %d", MaxDepth)
 	}
-	for _, s := range stack {
-		if s == name {
-			return RunRecord{}, protocol.Errorf(protocol.CodeInvalidInput, "automation recursion: %s -> %s", strings.Join(stack, " -> "), name)
-		}
+	if slices.Contains(stack, name) {
+		return RunRecord{}, protocol.Errorf(protocol.CodeInvalidInput, "automation recursion: %s -> %s", strings.Join(stack, " -> "), name)
 	}
 	rec, err := e.Get(ctx, name)
 	if err != nil {
@@ -347,9 +344,7 @@ func (e *Engine) run(ctx context.Context, name string, o RunOptions, depth int, 
 	}()
 
 	vars := map[string]string{}
-	for k, v := range rec.Definition.Variables {
-		vars[k] = v
-	}
+	maps.Copy(vars, rec.Definition.Variables)
 	for k, v := range o.Variables {
 		if _, ok := vars[k]; !ok {
 			return RunRecord{}, protocol.Errorf(protocol.CodeInvalidInput, "unknown variable %q (declare it in the definition)", k)
@@ -366,7 +361,10 @@ func (e *Engine) run(ctx context.Context, name string, o RunOptions, depth int, 
 		byID:   map[string]json.RawMessage{},
 		policy: rec.Definition.OnApproval,
 	}
-	e.DB.ExecContext(ctx, `INSERT INTO automation_runs(id, automation, trigger, status, dry_run, started_at) VALUES(?,?,?,?,?,?)`, rr.ID, name, rr.Trigger, rr.Status, rr.DryRun, rr.StartedAt.UnixMilli())
+	// Without a history row the run would be invisible; refuse to start.
+	if _, err := e.DB.ExecContext(ctx, `INSERT INTO automation_runs(id, automation, trigger, status, dry_run, started_at) VALUES(?,?,?,?,?,?)`, rr.ID, name, rr.Trigger, rr.Status, rr.DryRun, rr.StartedAt.UnixMilli()); err != nil {
+		return *rr, fmt.Errorf("record automation run: %w", err)
+	}
 	e.publish("automation.started", map[string]any{"run_id": rr.ID, "automation": name, "trigger": rr.Trigger, "dry_run": o.DryRun})
 
 	runErr := e.runSteps(ctx, st)
@@ -388,7 +386,7 @@ func (e *Engine) run(ctx context.Context, name string, o RunOptions, depth int, 
 		b, _ := json.Marshal(rr.Error)
 		errJSON = sql.NullString{String: string(b), Valid: true}
 	}
-	e.DB.ExecContext(context.WithoutCancel(ctx), `UPDATE automation_runs SET status = ?, finished_at = ?, steps = ?, error = ? WHERE id = ?`, rr.Status, fin.UnixMilli(), string(stepsJSON), errJSON, rr.ID)
+	e.persist(context.WithoutCancel(ctx), "finish run "+rr.ID, `UPDATE automation_runs SET status = ?, finished_at = ?, steps = ?, error = ? WHERE id = ?`, rr.Status, fin.UnixMilli(), string(stepsJSON), errJSON, rr.ID)
 	evt := "automation.completed"
 	if rr.Status != RunCompleted {
 		evt = "automation.failed"
@@ -398,6 +396,27 @@ func (e *Engine) run(ctx context.Context, name string, o RunOptions, depth int, 
 		return *rr, rr.Error
 	}
 	return *rr, nil
+}
+
+// persist runs a state-tracking write whose failure must not abort the run
+// but must never be silent.
+func (e *Engine) persist(ctx context.Context, what, query string, args ...any) {
+	if _, err := e.DB.ExecContext(ctx, query, args...); err != nil {
+		e.warn("automation state write failed", "op", what, "err", err)
+	}
+}
+
+// reloadOrWarn refreshes the trigger cache after a committed change.
+func (e *Engine) reloadOrWarn(ctx context.Context) {
+	if err := e.reload(ctx); err != nil {
+		e.warn("automation cache reload failed", "err", err)
+	}
+}
+
+func (e *Engine) warn(msg string, args ...any) {
+	if e.Log != nil {
+		e.Log.Warn(msg, args...)
+	}
 }
 
 func (e *Engine) publish(t string, data any) {
@@ -410,7 +429,7 @@ func (e *Engine) setStatus(ctx context.Context, st *runState, status string) {
 	st.mu.Lock()
 	st.rec.Status = status
 	st.mu.Unlock()
-	e.DB.ExecContext(ctx, `UPDATE automation_runs SET status = ? WHERE id = ?`, status, st.rec.ID)
+	e.persist(ctx, "update run "+st.rec.ID, `UPDATE automation_runs SET status = ? WHERE id = ?`, status, st.rec.ID)
 }
 
 func (e *Engine) runSteps(ctx context.Context, st *runState) error {
@@ -441,11 +460,9 @@ func (e *Engine) runSteps(ctx context.Context, st *runState) error {
 			var wg sync.WaitGroup
 			results := make([]StepResult, len(s.Parallel))
 			for i, sub := range s.Parallel {
-				wg.Add(1)
-				go func() {
-					defer wg.Done()
+				wg.Go(func() {
 					results[i] = e.execStep(ctx, st, sub.asStep())
-				}()
+				})
 			}
 			wg.Wait()
 			var firstErr error
@@ -522,7 +539,7 @@ func (e *Engine) execStep(ctx context.Context, st *runState, s Step) StepResult 
 	res := StepResult{ID: s.ID, Action: s.Action}
 	finish := func() StepResult { res.DurationMS = time.Since(start).Milliseconds(); return res }
 
-	inputAny, err := substitute(map[string]any(s.Input), st.vars)
+	inputAny, err := substitute(s.Input, st.vars)
 	if err != nil {
 		res.Status, res.Error = RunFailed, protocol.Errorf(protocol.CodeInvalidInput, "%v", err)
 		return finish()
@@ -738,7 +755,9 @@ func (e *Engine) History(ctx context.Context, name string, limit int) ([]RunReco
 			t := time.UnixMilli(finished.Int64).UTC()
 			r.FinishedAt = &t
 		}
-		json.Unmarshal([]byte(steps), &r.Steps)
+		if err := json.Unmarshal([]byte(steps), &r.Steps); err != nil {
+			r.Steps = nil // corrupted history row: show the run without steps
+		}
 		if r.Steps == nil {
 			r.Steps = []StepResult{}
 		}
@@ -841,4 +860,21 @@ func (e *Engine) ScheduledRun(ctx context.Context, name, trigger string) error {
 	}
 	_, err := e.Run(ctx, name, RunOptions{Trigger: trigger})
 	return err
+}
+
+func queryNames(ctx context.Context, db *sql.DB, query string) ([]string, error) {
+	rows, err := db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		names = append(names, n)
+	}
+	return names, rows.Err()
 }

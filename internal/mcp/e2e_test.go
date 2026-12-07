@@ -1,7 +1,6 @@
 package mcp
 
 import (
-	"context"
 	"net"
 	"net/http"
 	"os"
@@ -12,18 +11,17 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"personal-os/internal/client"
-	"personal-os/internal/config"
-	"personal-os/internal/daemon"
-	"personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/client"
+	"github.com/nexckycort/personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/daemon"
+	"github.com/nexckycort/personal-os/internal/security"
 )
 
 // TestEndToEnd runs a real daemon core on a temp socket, with requests
 // attributed to an MCP client, and drives the MCP server over in-memory
 // transports.
 func TestEndToEnd(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	dir := t.TempDir()
 	paths := config.Paths{
 		ConfigDir: filepath.Join(dir, "cfg"), ConfigFile: filepath.Join(dir, "cfg", "config.toml"),

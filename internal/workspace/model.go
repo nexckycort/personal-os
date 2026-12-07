@@ -15,6 +15,7 @@
 package workspace
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"path/filepath"
@@ -23,7 +24,7 @@ import (
 	"strings"
 	"time"
 
-	"personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/config"
 )
 
 // Definition is the declarative workspace format (JSON or TOML).
@@ -79,13 +80,13 @@ func (d *Definition) Validate() error {
 		return fmt.Errorf("name %q must match %s", d.Name, nameRe)
 	}
 	if d.Root == "" || !filepath.IsAbs(d.RootDir()) {
-		return fmt.Errorf("root must be an absolute path or start with ~/")
+		return errors.New("root must be an absolute path or start with ~/")
 	}
 	if err := validEnv(d.Env); err != nil {
 		return err
 	}
 	if len(d.Processes) > 32 {
-		return fmt.Errorf("at most 32 processes")
+		return errors.New("at most 32 processes")
 	}
 	seen := map[string]bool{}
 	ports := map[int]string{}

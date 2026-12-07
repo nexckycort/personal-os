@@ -10,6 +10,7 @@ package display
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,10 +19,10 @@ import (
 	"strings"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Display is a connected or known monitor output.
@@ -108,7 +109,7 @@ func ReadDRM(sysRoot string) ([]Display, error) {
 			d.Enabled = en == "enabled"
 		}
 		if modes, err := linux.ReadTrim(filepath.Join(m, "modes")); err == nil && modes != "" {
-			first := strings.SplitN(modes, "\n", 2)[0]
+			first, _, _ := strings.Cut(modes, "\n")
 			if w, h, ok := strings.Cut(first, "x"); ok {
 				d.Width, _ = strconv.Atoi(w)
 				d.Height, _ = strconv.Atoi(strings.TrimRightFunc(h, func(r rune) bool { return r < '0' || r > '9' }))
@@ -144,7 +145,7 @@ type SetInput struct {
 // Validate implements actions.Validator.
 func (s *SetInput) Validate() error {
 	if s.Percent < 1 || s.Percent > 100 {
-		return fmt.Errorf("percent must be between 1 and 100 (0 could turn the panel off)")
+		return errors.New("percent must be between 1 and 100 (0 could turn the panel off)")
 	}
 	return nil
 }
@@ -286,7 +287,9 @@ func RegisterWith(reg *actions.Registry, d capabilities.Deps, fixed Brightness) 
 		Risk:        protocol.RiskWrite, Permissions: []string{"display.write"}, Idempotent: true, Timeout: 15 * time.Second, DryRun: true,
 		Summarize: func(raw json.RawMessage) string {
 			var in SetInput
-			json.Unmarshal(raw, &in)
+			if json.Unmarshal(raw, &in) != nil {
+				return "set brightness"
+			}
 			return fmt.Sprintf("set brightness to %d%%", in.Percent)
 		},
 	}, func(ctx context.Context, in SetInput, x *actions.Exec) (Panel, error) {
@@ -302,10 +305,7 @@ func RegisterWith(reg *actions.Registry, d capabilities.Deps, fixed Brightness) 
 		if err != nil {
 			return Panel{}, err
 		}
-		raw := (in.Percent*p.Max + 50) / 100
-		if raw < 1 {
-			raw = 1
-		}
+		raw := max((in.Percent*p.Max+50)/100, 1)
 		if !x.DryRun {
 			if err := b.Set(ctx, p, raw); err != nil {
 				return Panel{}, err

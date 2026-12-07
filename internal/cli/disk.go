@@ -3,11 +3,12 @@ package cli
 import (
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/storage"
+	"github.com/nexckycort/personal-os/internal/capabilities/storage"
 )
 
 func init() { addCommand(newDiskCmd) }
@@ -82,7 +83,7 @@ func newDiskCmd(app *App) *cobra.Command {
 					}
 					hours := "-"
 					if r.PowerOnHours != nil {
-						hours = fmt.Sprint(*r.PowerOnHours)
+						hours = strconv.FormatInt(*r.PowerOnHours, 10)
 					}
 					fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", r.Device, r.Model, smart, scOpt(r.TemperatureC, "%.0f°C"), hours, note)
 				}

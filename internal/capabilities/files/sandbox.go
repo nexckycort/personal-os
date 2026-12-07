@@ -18,8 +18,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"personal-os/internal/config"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Sandbox resolves user paths beneath allowed roots.
@@ -108,7 +108,7 @@ const resolveFlags = unix.RESOLVE_BENEATH | unix.RESOLVE_NO_MAGICLINKS
 
 // openBeneath opens rel beneath dirfd with kernel-enforced containment.
 func openBeneath(dirfd int, rel string, flags int) (int, error) {
-	how := unix.OpenHow{Flags: uint64(flags | unix.O_CLOEXEC), Resolve: resolveFlags}
+	how := unix.OpenHow{Flags: uint64(flags | unix.O_CLOEXEC), Resolve: resolveFlags} //nolint:gosec // G115: open(2) flags are small non-negative bit masks
 	for {
 		fd, err := unix.Openat2(dirfd, rel, &how)
 		if errors.Is(err, unix.EAGAIN) || errors.Is(err, unix.EINTR) {
@@ -129,10 +129,10 @@ type Handle struct {
 // Close releases descriptors.
 func (h *Handle) Close() {
 	if h.ParentF >= 0 && h.ParentF != h.rootFD {
-		unix.Close(h.ParentF)
+		_ = unix.Close(h.ParentF)
 	}
 	if h.rootFD >= 0 {
-		unix.Close(h.rootFD)
+		_ = unix.Close(h.rootFD)
 	}
 }
 
@@ -163,7 +163,7 @@ func (s *Sandbox) Resolve(p string) (*Handle, error) {
 	if dir != "" {
 		pfd, err := openBeneath(rfd, dir, unix.O_PATH|unix.O_DIRECTORY)
 		if err != nil {
-			unix.Close(rfd)
+			_ = unix.Close(rfd)
 			return nil, mapErrno(err, clean)
 		}
 		h.ParentF = pfd

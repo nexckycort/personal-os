@@ -13,8 +13,8 @@ import (
 	"sync"
 	"testing"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 type fakeEngine struct {
@@ -56,7 +56,7 @@ func (f *fakeEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/images/json":
 		w.Write([]byte(`[{"Id":"sha256:0123456789abcdef","RepoTags":["api:latest"],"Size":100,"Created":1}]`))
 	default:
-		w.WriteHeader(404)
+		w.WriteHeader(http.StatusNotFound)
 		w.Write([]byte(`{"message":"not found"}`))
 	}
 }
@@ -105,7 +105,7 @@ func TestActionsAgainstFakeEngine(t *testing.T) {
 		t.Fatalf("%+v", l)
 	}
 	// Ambiguous prefix.
-	if _, err := run(t, reg, "containers.inspect", `{"container":"abc"}`); err == nil || err.(*protocol.Error).Code != protocol.CodeAmbiguous {
+	if _, err := run(t, reg, "containers.inspect", `{"container":"abc"}`); protocol.AsError(err).Code != protocol.CodeAmbiguous {
 		t.Fatalf("ambiguity: %v", err)
 	}
 	out, err = run(t, reg, "containers.inspect", `{"container":"api"}`)

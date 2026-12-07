@@ -7,14 +7,15 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/BurntSushi/toml"
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/protocol"
-	"personal-os/internal/workspace"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/workspace"
 )
 
 func init() { addCommand(newWsCmd) }
@@ -123,11 +124,11 @@ func printWsStatus(app *App, w io.Writer, st workspace.Status) {
 		for _, p := range st.Processes {
 			port := "-"
 			if p.Port > 0 {
-				port = fmt.Sprint(p.Port)
+				port = strconv.Itoa(p.Port)
 			}
 			pid := "-"
 			if p.PID > 0 {
-				pid = fmt.Sprint(p.PID)
+				pid = strconv.Itoa(p.PID)
 			}
 			fmt.Fprintf(t, "%s\t%s\t%s\t%s\t%s\t%s\n", p.Name, app.statusColor(p.State), pid, port, p.Health, p.Unit)
 		}

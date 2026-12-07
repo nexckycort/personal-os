@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/power"
+	"github.com/nexckycort/personal-os/internal/capabilities/power"
 )
 
 func init() {
@@ -17,7 +17,6 @@ func init() {
 		{"reboot", "power.reboot", "Reboot the computer (asks for confirmation)"},
 		{"shutdown", "power.shutdown", "Power off the computer (asks for confirmation)"},
 	} {
-		p := p
 		addCommand(func(app *App) *cobra.Command {
 			return &cobra.Command{
 				Use: p.use, Short: p.short, Args: cobra.NoArgs, Example: "  pc " + p.use,

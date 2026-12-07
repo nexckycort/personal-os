@@ -21,12 +21,13 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Client talks to one engine socket.
@@ -98,8 +99,7 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, out 
 		var m struct {
 			Message string `json:"message"`
 		}
-		json.Unmarshal(b, &m)
-		if m.Message == "" {
+		if err := json.Unmarshal(b, &m); err != nil || m.Message == "" {
 			m.Message = strings.TrimSpace(string(b))
 		}
 		code := protocol.CodeExternalFailure
@@ -272,7 +272,7 @@ func (c *Client) Inspect(ctx context.Context, id string) (map[string]any, error)
 func (c *Client) Lifecycle(ctx context.Context, id, verb string, timeoutSec int) (bool, error) {
 	q := url.Values{}
 	if verb != "start" && timeoutSec > 0 {
-		q.Set("t", fmt.Sprint(timeoutSec))
+		q.Set("t", strconv.Itoa(timeoutSec))
 	}
 	status, _, err := c.do(ctx, http.MethodPost, "/containers/"+url.PathEscape(id)+"/"+verb, q, nil)
 	if err != nil {
@@ -399,13 +399,11 @@ func (c *Client) StatsAll(ctx context.Context) ([]Stats, error) {
 	sem := make(chan struct{}, 4)
 	var wg sync.WaitGroup
 	for i, ct := range list {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			sem <- struct{}{}
 			defer func() { <-sem }()
 			out[i], errs[i] = c.Stats(ctx, ct)
-		}()
+		})
 	}
 	wg.Wait()
 	res := make([]Stats, 0, len(list))
@@ -419,9 +417,9 @@ func (c *Client) StatsAll(ctx context.Context) ([]Stats, error) {
 
 // Logs returns the last lines of a container's output.
 func (c *Client) Logs(ctx context.Context, id string, tail int, since int64, tty bool) ([]LogLine, error) {
-	q := url.Values{"stdout": {"1"}, "stderr": {"1"}, "tail": {fmt.Sprint(tail)}, "timestamps": {"1"}}
+	q := url.Values{"stdout": {"1"}, "stderr": {"1"}, "tail": {strconv.Itoa(tail)}, "timestamps": {"1"}}
 	if since > 0 {
-		q.Set("since", fmt.Sprint(since))
+		q.Set("since", strconv.FormatInt(since, 10))
 	}
 	_, b, err := c.do(ctx, http.MethodGet, "/containers/"+url.PathEscape(id)+"/logs", q, nil)
 	if err != nil {
@@ -442,7 +440,7 @@ type LogLine struct {
 func ParseLogs(b []byte, tty bool) []LogLine {
 	var out []LogLine
 	add := func(stream string, chunk []byte) {
-		for _, l := range strings.Split(strings.TrimRight(string(chunk), "\n"), "\n") {
+		for l := range strings.SplitSeq(strings.TrimRight(string(chunk), "\n"), "\n") {
 			if l == "" {
 				continue
 			}
@@ -458,10 +456,7 @@ func ParseLogs(b []byte, tty bool) []LogLine {
 		return out
 	}
 	for len(b) >= 8 {
-		size := int(binary.BigEndian.Uint32(b[4:8]))
-		if size > len(b)-8 {
-			size = len(b) - 8
-		}
+		size := min(int(binary.BigEndian.Uint32(b[4:8])), len(b)-8)
 		frame := b[8 : 8+size]
 		switch b[0] {
 		case 2:

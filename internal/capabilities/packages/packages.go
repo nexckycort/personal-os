@@ -18,10 +18,10 @@ import (
 	"strings"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 var namePattern = regexp.MustCompile(`^[a-z0-9@_+][a-z0-9@._+-]{0,127}$`)
@@ -230,7 +230,7 @@ type ChangeOutput struct {
 
 func lines(b []byte) []string {
 	out := []string{}
-	for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+	for l := range strings.SplitSeq(strings.TrimSpace(string(b)), "\n") {
 		if l = strings.TrimSpace(l); l != "" {
 			out = append(out, l)
 		}
@@ -369,7 +369,9 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 	def.Description = "Install packages with pacman -S --needed through polkit (never -Sy: no partial upgrades). Dry-run lists what would be downloaded."
 	def.Summarize = func(raw json.RawMessage) string {
 		var in TargetsInput
-		json.Unmarshal(raw, &in)
+		if json.Unmarshal(raw, &in) != nil {
+			return "install packages"
+		}
 		return "install packages: " + strings.Join(in.Packages, " ")
 	}
 	actions.Register(reg, def, func(ctx context.Context, in TargetsInput, x *actions.Exec) (ChangeOutput, error) {
@@ -381,7 +383,9 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 	def.Description = "Remove packages and their unneeded dependencies (pacman -Rs) through polkit. Dry-run lists what would be removed."
 	def.Summarize = func(raw json.RawMessage) string {
 		var in TargetsInput
-		json.Unmarshal(raw, &in)
+		if json.Unmarshal(raw, &in) != nil {
+			return "remove packages"
+		}
 		return "remove packages: " + strings.Join(in.Packages, " ")
 	}
 	actions.Register(reg, def, func(ctx context.Context, in TargetsInput, x *actions.Exec) (ChangeOutput, error) {

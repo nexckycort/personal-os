@@ -5,22 +5,23 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/capabilities/windows"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/capabilities/windows"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Launcher starts applications detached from the daemon.
@@ -99,13 +100,13 @@ func ProcStart(procRoot string, pid int) (uint64, error) {
 		return 0, err
 	}
 	s := string(b)
-	i := strings.LastIndexByte(s, ')')
-	if i < 0 {
-		return 0, fmt.Errorf("bad stat")
+	_, after, ok := strings.CutLast(s, ")")
+	if !ok {
+		return 0, errors.New("bad stat")
 	}
-	f := strings.Fields(s[i+1:])
+	f := strings.Fields(after)
 	if len(f) < 20 {
-		return 0, fmt.Errorf("bad stat")
+		return 0, errors.New("bad stat")
 	}
 	return strconv.ParseUint(f[19], 10, 64)
 }
@@ -169,7 +170,7 @@ type TargetInput struct {
 // Validate implements actions.Validator.
 func (t *TargetInput) Validate() error {
 	if strings.TrimSpace(t.App) == "" {
-		return fmt.Errorf("app is required")
+		return errors.New("app is required")
 	}
 	return nil
 }
@@ -183,7 +184,7 @@ type CloseInput struct {
 // Validate implements actions.Validator.
 func (c *CloseInput) Validate() error {
 	if strings.TrimSpace(c.App) == "" {
-		return fmt.Errorf("app is required")
+		return errors.New("app is required")
 	}
 	return nil
 }
@@ -197,10 +198,10 @@ type SearchInput struct {
 // Validate implements actions.Validator.
 func (s *SearchInput) Validate() error {
 	if strings.TrimSpace(s.Query) == "" {
-		return fmt.Errorf("query is required")
+		return errors.New("query is required")
 	}
 	if s.Limit < 0 || s.Limit > 500 {
-		return fmt.Errorf("limit must be between 0 and 500")
+		return errors.New("limit must be between 0 and 500")
 	}
 	return nil
 }
@@ -288,7 +289,7 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 		Launcher: ScopeLauncher{Runner: d.Runner},
 		ProcRoot: procRoot,
 		UID:      os.Getuid(),
-		Signal:   func(pid int, sig syscall.Signal) error { return syscall.Kill(pid, sig) },
+		Signal:   syscall.Kill,
 	})
 }
 
@@ -351,12 +352,7 @@ func (ad Deps) RunningApps(ctx context.Context, entries []Entry) ([]Running, map
 }
 
 func containsInt(s []int, v int) bool {
-	for _, x := range s {
-		if x == v {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(s, v)
 }
 
 // RegisterWith registers actions with explicit dependencies.
@@ -421,7 +417,9 @@ func RegisterWith(reg *actions.Registry, ad Deps) {
 		Dependencies: []string{"gio", "systemd-run"},
 		Summarize: func(raw json.RawMessage) string {
 			var in TargetInput
-			json.Unmarshal(raw, &in)
+			if json.Unmarshal(raw, &in) != nil {
+				return "launch an application"
+			}
 			return "launch " + in.App
 		},
 	}, func(ctx context.Context, in TargetInput, _ *actions.Exec) (Launched, error) {
@@ -446,7 +444,9 @@ func RegisterWith(reg *actions.Registry, ad Deps) {
 		RequiresConfirmation: true,
 		Summarize: func(raw json.RawMessage) string {
 			var in CloseInput
-			json.Unmarshal(raw, &in)
+			if json.Unmarshal(raw, &in) != nil {
+				return "close an application"
+			}
 			if in.Force {
 				return "terminate (SIGTERM) application " + in.App
 			}
@@ -528,8 +528,8 @@ func RegisterWith(reg *actions.Registry, ad Deps) {
 }
 
 func lastSeg(id string) string {
-	if i := strings.LastIndex(id, "."); i >= 0 {
-		return id[i+1:]
+	if _, after, ok := strings.CutLast(id, "."); ok {
+		return after
 	}
 	return id
 }

@@ -3,13 +3,14 @@ package files
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // PathInput addresses one path.
@@ -26,7 +27,7 @@ type ListInput struct {
 
 func (in *ListInput) Validate() error {
 	if in.Limit < 0 || in.Limit > 10000 {
-		return fmt.Errorf("limit must be between 0 and 10000")
+		return errors.New("limit must be between 0 and 10000")
 	}
 	return nil
 }
@@ -49,10 +50,10 @@ type SearchInput struct {
 
 func (in *SearchInput) Validate() error {
 	if in.Query == "" {
-		return fmt.Errorf("query is required")
+		return errors.New("query is required")
 	}
 	if in.MaxDepth < 0 || in.MaxDepth > 20 || in.Limit < 0 || in.Limit > 2000 {
-		return fmt.Errorf("max_depth must be 0..20 and limit 0..2000")
+		return errors.New("max_depth must be 0..20 and limit 0..2000")
 	}
 	return nil
 }
@@ -100,7 +101,9 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 
 func summarizePath(raw json.RawMessage) string {
 	var m map[string]any
-	json.Unmarshal(raw, &m)
+	if json.Unmarshal(raw, &m) != nil {
+		return "file operation"
+	}
 	return fmt.Sprintf("%v", m)
 }
 

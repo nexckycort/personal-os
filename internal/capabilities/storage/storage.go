@@ -18,10 +18,10 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // BlockDevice is one lsblk node.
@@ -250,6 +250,9 @@ func FSUsage(mounts []Mount) []Usage {
 		if i, ok := seen[k]; ok && (k != key{}) {
 			out[i].Also = append(out[i].Also, m.MountPoint)
 			continue
+		}
+		if st.Bsize <= 0 {
+			continue // not a real block filesystem
 		}
 		bs := uint64(st.Bsize)
 		u := Usage{MountPoint: m.MountPoint, Source: m.Source, FSType: m.FSType, Total: st.Blocks * bs,

@@ -7,14 +7,14 @@ import (
 	"log/slog"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/approvals"
-	"personal-os/internal/audit"
-	"personal-os/internal/events"
-	"personal-os/internal/permissions"
-	"personal-os/internal/protocol"
-	"personal-os/internal/security"
-	"personal-os/internal/tasks"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/approvals"
+	"github.com/nexckycort/personal-os/internal/audit"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/permissions"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/tasks"
 )
 
 // Dispatcher is the single entry point that executes actions. CLI, dashboard,
@@ -47,7 +47,7 @@ func (d *Dispatcher) Execute(ctx context.Context, id security.Identity, requestI
 		entry.Status = protocol.ExecFailed
 		entry.ErrorCode = pe.Code
 		entry.DurationMS = resp.DurationMS
-		d.record(entry)
+		d.record(ctx, entry)
 		return resp
 	}
 
@@ -102,7 +102,7 @@ func (d *Dispatcher) Execute(ctx context.Context, id security.Identity, requestI
 			resp.DurationMS = time.Since(start).Milliseconds()
 			entry.Status = protocol.ExecApprovalRequired
 			entry.DurationMS = resp.DurationMS
-			d.record(entry)
+			d.record(ctx, entry)
 			return resp
 		}
 		if err := d.Approvals.Consume(ctx, req.ApprovalID, actionID, input, id.ID); err != nil {
@@ -128,7 +128,7 @@ func (d *Dispatcher) Execute(ctx context.Context, id security.Identity, requestI
 				if err != nil {
 					e.ErrorCode = protocol.AsError(err).Code
 				}
-				d.record(e)
+				d.record(ctx, e)
 				d.publishResult(actionID, resp.ExecutionID, err)
 			},
 		})
@@ -144,13 +144,11 @@ func (d *Dispatcher) Execute(ctx context.Context, id security.Identity, requestI
 	rctx, cancel := context.WithTimeout(ctx, a.Def.Timeout)
 	defer cancel()
 	out, err := safeRun(rctx, a, input, x)
-	if err == nil {
-		if rctx.Err() != nil && errors.Is(rctx.Err(), context.DeadlineExceeded) {
-			err = protocol.Errorf(protocol.CodeTimeout, "action %s timed out after %s", actionID, a.Def.Timeout)
-		}
-	} else if errors.Is(rctx.Err(), context.DeadlineExceeded) {
+	switch {
+	case errors.Is(rctx.Err(), context.DeadlineExceeded):
+		// A handler that ignores its context and returns late still timed out.
 		err = protocol.Errorf(protocol.CodeTimeout, "action %s timed out after %s", actionID, a.Def.Timeout)
-	} else if errors.Is(err, context.Canceled) {
+	case err != nil && errors.Is(err, context.Canceled):
 		err = protocol.Errorf(protocol.CodeCancelled, "action %s cancelled", actionID)
 	}
 	if err != nil {
@@ -166,7 +164,7 @@ func (d *Dispatcher) Execute(ctx context.Context, id security.Identity, requestI
 	resp.DurationMS = time.Since(start).Milliseconds()
 	entry.Status = protocol.ExecCompleted
 	entry.DurationMS = resp.DurationMS
-	d.record(entry)
+	d.record(ctx, entry)
 	d.publishResult(actionID, resp.ExecutionID, nil)
 	return resp
 }
@@ -188,8 +186,11 @@ func (d *Dispatcher) publishResult(actionID, execID string, err error) {
 	d.Bus.Publish("action.completed", map[string]string{"execution_id": execID, "action_id": actionID})
 }
 
-func (d *Dispatcher) record(e protocol.AuditEntry) {
-	if err := d.Audit.Record(context.Background(), e); err != nil {
+// record writes the audit entry. It must persist even when the request was
+// cancelled (or, for tasks, long finished), so the context keeps its values
+// but drops cancellation.
+func (d *Dispatcher) record(ctx context.Context, e protocol.AuditEntry) {
+	if err := d.Audit.Record(context.WithoutCancel(ctx), e); err != nil {
 		d.Log.Error("audit write failed", "err", err, "execution_id", e.ExecutionID)
 	}
 	d.Log.Info("action", "request_id", e.RequestID, "execution_id", e.ExecutionID, "action_id", e.ActionID,

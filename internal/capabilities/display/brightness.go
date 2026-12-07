@@ -3,6 +3,7 @@ package display
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,9 +13,9 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Panel is a brightness-controllable display.
@@ -99,7 +100,7 @@ func (KDE) Set(ctx context.Context, p Panel, value int) error {
 		return err
 	}
 	// flags 0: show the on-screen indicator like a brightness key would.
-	return conn.Object(kdeName, dbus.ObjectPath("/org/kde/ScreenBrightness/"+p.ID)).CallWithContext(ctx, kdeName+".Display.SetBrightness", 0, int32(value), uint32(0)).Err
+	return conn.Object(kdeName, dbus.ObjectPath("/org/kde/ScreenBrightness/"+p.ID)).CallWithContext(ctx, kdeName+".Display.SetBrightness", 0, int32(min(max(value, 0), math.MaxInt32)), uint32(0)).Err
 }
 
 // Sysfs reads /sys/class/backlight and writes through logind, which allows
@@ -134,7 +135,7 @@ func (Sysfs) Set(ctx context.Context, p Panel, value int) error {
 		return protocol.ErrUnavailable("system D-Bus unreachable", err.Error())
 	}
 	err = conn.Object("org.freedesktop.login1", "/org/freedesktop/login1/session/auto").
-		CallWithContext(ctx, "org.freedesktop.login1.Session.SetBrightness", 0, "backlight", p.ID, uint32(value)).Err
+		CallWithContext(ctx, "org.freedesktop.login1.Session.SetBrightness", 0, "backlight", p.ID, uint32(min(max(value, 0), math.MaxInt32))).Err
 	if err != nil {
 		return protocol.Errorf(protocol.CodePermissionDenied, "logind refused to set brightness: %v", err).
 			WithDetail("hint", "the daemon must run inside the active graphical session")

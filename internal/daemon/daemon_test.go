@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/config"
-	"personal-os/internal/protocol"
-	"personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/security"
 )
 
 // harness runs the daemon API in-process. Requests carry the caller
@@ -67,7 +67,7 @@ func newHarness(t *testing.T) *harness {
 		RuntimeDir: filepath.Join(dir, "run"), Socket: filepath.Join(dir, "run", "d.sock"),
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	log := slog.New(slog.DiscardHandler)
 	core, err := Build(ctx, Options{Paths: paths, Config: config.Default(), Log: log}, DefaultDeps())
 	if err != nil {
 		t.Fatal(err)

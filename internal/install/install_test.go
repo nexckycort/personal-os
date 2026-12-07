@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/config"
 )
 
 func TestInstallUpgradeUninstall(t *testing.T) {

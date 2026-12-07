@@ -68,7 +68,7 @@ func parseValue(s string, names map[string]int) (int, error) {
 
 func parseField(s string, lo, hi int, names map[string]int) (uint64, error) {
 	var bits uint64
-	for _, part := range strings.Split(s, ",") {
+	for part := range strings.SplitSeq(s, ",") {
 		rng, stepStr, hasStep := strings.Cut(part, "/")
 		step := 1
 		if hasStep {

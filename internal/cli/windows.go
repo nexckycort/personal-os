@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/desktop"
-	"personal-os/internal/capabilities/windows"
+	"github.com/nexckycort/personal-os/internal/capabilities/desktop"
+	"github.com/nexckycort/personal-os/internal/capabilities/windows"
 )
 
 func init() { addCommand(newWindowsCmd) }

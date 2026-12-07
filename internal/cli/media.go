@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/media"
+	"github.com/nexckycort/personal-os/internal/capabilities/media"
 )
 
 func init() { addCommand(newMediaCmd) }
@@ -57,7 +57,6 @@ func newMediaCmd(app *App) *cobra.Command {
 		{"previous", "media.previous", "Previous track"},
 		{"stop", "media.stop", "Stop playback"},
 	} {
-		c := c
 		sub := &cobra.Command{
 			Use: c.use, Short: c.short, Args: cobra.NoArgs, Example: "  pc media " + c.use,
 			RunE: func(cmd *cobra.Command, _ []string) error {

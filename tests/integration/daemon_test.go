@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/protocol"
-	"personal-os/internal/transport"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/transport"
 )
 
 var pcBin string
@@ -31,7 +31,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	pcBin = filepath.Join(dir, "pc")
-	build := exec.Command("go", "build", "-o", pcBin, "personal-os/cmd/pc")
+	build := exec.Command("go", "build", "-o", pcBin, "github.com/nexckycort/personal-os/cmd/pc")
 	build.Stdout, build.Stderr = os.Stdout, os.Stderr
 	if err := build.Run(); err != nil {
 		panic("build pc: " + err.Error())
@@ -98,8 +98,7 @@ func (e *env) pc(args ...string) (string, int) {
 	cmd := exec.Command(pcBin, append([]string{"--socket", e.socket}, args...)...)
 	cmd.Env = e.vars
 	out, err := cmd.CombinedOutput()
-	var ee *exec.ExitError
-	if errors.As(err, &ee) {
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 		return string(out), ee.ExitCode()
 	}
 	if err != nil {
@@ -112,8 +111,7 @@ func (e *env) stdout(args ...string) ([]byte, int) {
 	cmd := exec.Command(pcBin, append([]string{"--socket", e.socket}, args...)...)
 	cmd.Env = e.vars
 	out, err := cmd.Output()
-	var ee *exec.ExitError
-	if errors.As(err, &ee) {
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 		return out, ee.ExitCode()
 	}
 	return out, 0

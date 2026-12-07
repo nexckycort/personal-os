@@ -3,13 +3,14 @@ package workspace
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/capabilities/containers"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/capabilities/containers"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // NameInput addresses a workspace.
@@ -38,7 +39,7 @@ type LogsInput struct {
 
 func (in *LogsInput) Validate() error {
 	if in.Lines < 0 || in.Lines > 5000 {
-		return fmt.Errorf("lines must be 0..5000")
+		return errors.New("lines must be 0..5000")
 	}
 	return nil
 }
@@ -112,7 +113,9 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 
 func summarize(raw json.RawMessage) string {
 	var m map[string]any
-	json.Unmarshal(raw, &m)
+	if json.Unmarshal(raw, &m) != nil {
+		return "workspace"
+	}
 	return fmt.Sprintf("workspace %v", m["name"])
 }
 

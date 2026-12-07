@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: personal-os
+
+before:
+  hooks:
+    - sh -c "cd apps/dashboard && bun install --frozen-lockfile && bun run build"
+    - go generate ./...
+    - go run ./cmd/gen-contract
+
+builds:
+  - id: pc
+    main: ./cmd/pc
+    binary: pc
+    env:
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/nexckycort/personal-os/internal/buildinfo.Version={{ .Version }}
+      - -X github.com/nexckycort/personal-os/internal/buildinfo.Commit={{ .ShortCommit }}
+      - -X github.com/nexckycort/personal-os/internal/buildinfo.Date={{ .Date }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: pc
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+      - systemd/*.service
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  use: git
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - "^deps"
+
+release:
+  github:
+    owner: nexckycort
+    name: personal-os
+  draft: false
+  prerelease: auto

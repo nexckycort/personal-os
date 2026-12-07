@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
 )
 
 func write(t *testing.T, root, rel, content string) {

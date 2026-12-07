@@ -28,8 +28,8 @@ import (
 	"strconv"
 	"time"
 
-	"personal-os/internal/client"
-	"personal-os/internal/transport"
+	"github.com/nexckycort/personal-os/internal/client"
+	"github.com/nexckycort/personal-os/internal/transport"
 )
 
 // Options configure the dashboard server.
@@ -146,7 +146,8 @@ func (s *Server) Auth() *Auth { return s.auth }
 // then shuts down gracefully. It never stops the daemon or running tasks.
 func (s *Server) Serve(ctx context.Context) error {
 	addr := net.JoinHostPort(s.opts.Host, strconv.Itoa(s.opts.Port))
-	ln, err := net.Listen("tcp", addr)
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", addr, err)
 	}
@@ -170,13 +171,17 @@ func (s *Server) Serve(ctx context.Context) error {
 
 	var ctl *http.Server
 	if s.opts.ControlSocket != "" {
-		cl, err := transport.Listen(s.opts.ControlSocket)
+		cl, err := transport.ListenContext(ctx, s.opts.ControlSocket)
 		if err != nil {
 			ln.Close()
 			return fmt.Errorf("control socket: %w", err)
 		}
 		ctl = &http.Server{Handler: s.controlHandler(), ConnContext: controlConnContext(s.log), ReadHeaderTimeout: 5 * time.Second}
-		go ctl.Serve(cl)
+		go func() {
+			if err := ctl.Serve(cl); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				s.log.Error("control socket server stopped", "err", err)
+			}
+		}()
 	}
 
 	errc := make(chan error, 1)
@@ -191,13 +196,17 @@ func (s *Server) Serve(ctx context.Context) error {
 	}
 	s.log.Info("dashboard shutting down")
 	s.cancelStreams()
-	sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	// ctx is already cancelled here; keep its values but not its cancellation.
+	sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	if ctl != nil {
-		ctl.Shutdown(sctx)
+		if err := ctl.Shutdown(sctx); err != nil {
+			s.log.Warn("control socket shutdown", "err", err)
+		}
 	}
 	if err := web.Shutdown(sctx); err != nil {
-		web.Close()
+		s.log.Warn("forcing dashboard close", "err", err)
+		_ = web.Close()
 	}
 	s.log.Info("dashboard stopped")
 	return nil

@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"personal-os/internal/database"
-	"personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/security"
 )
 
 func TestDefaults(t *testing.T) {

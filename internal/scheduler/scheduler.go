@@ -3,12 +3,13 @@ package scheduler
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
 	"time"
 
-	"personal-os/internal/approvals"
+	"github.com/nexckycort/personal-os/internal/approvals"
 )
 
 // Job kinds.
@@ -39,7 +40,7 @@ type Spec struct {
 // Validate checks a spec.
 func (s Spec) Validate() error {
 	if s.Missed != "" && s.Missed != MissedSkip && s.Missed != MissedRunOnce {
-		return fmt.Errorf("missed policy must be skip or run_once")
+		return errors.New("missed policy must be skip or run_once")
 	}
 	if _, err := s.location(); err != nil {
 		return err
@@ -52,14 +53,14 @@ func (s Spec) Validate() error {
 	case KindEvery:
 		d, err := time.ParseDuration(s.Value)
 		if err != nil || d < time.Minute {
-			return fmt.Errorf("every: must be a duration of at least 1m")
+			return errors.New("every: must be a duration of at least 1m")
 		}
 	case KindCron:
 		if _, err := ParseCron(s.Value); err != nil {
 			return err
 		}
 	default:
-		return fmt.Errorf("schedule kind must be at, every or cron")
+		return errors.New("schedule kind must be at, every or cron")
 	}
 	return nil
 }
@@ -143,13 +144,19 @@ func (s *Scheduler) now() time.Time {
 	return time.Now()
 }
 
+func (s *Scheduler) warn(msg string, args ...any) {
+	if s.Log != nil {
+		s.Log.Warn(msg, args...)
+	}
+}
+
 // Replace atomically replaces the jobs of an automation.
 func (s *Scheduler) Replace(ctx context.Context, automation string, specs []Spec, enabled bool) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer tx.Rollback() //nolint:errcheck // no-op after a successful Commit
 	if _, err := tx.ExecContext(ctx, `DELETE FROM scheduler_jobs WHERE automation = ?`, automation); err != nil {
 		return err
 	}
@@ -242,9 +249,7 @@ func (s *Scheduler) Wake() {
 
 // Start runs the scheduling loop until ctx is cancelled.
 func (s *Scheduler) Start(ctx context.Context) {
-	s.wg.Add(1)
-	go func() {
-		defer s.wg.Done()
+	s.wg.Go(func() {
 		for {
 			wait := s.Tick(ctx)
 			select {
@@ -254,7 +259,7 @@ func (s *Scheduler) Start(ctx context.Context) {
 			case <-time.After(wait):
 			}
 		}
-	}()
+	})
 }
 
 // Wait blocks until the loop and in-flight runs exit.
@@ -295,10 +300,18 @@ func (s *Scheduler) Tick(ctx context.Context) time.Duration {
 		}
 		enabled := j.Spec.Kind != KindAt // one-shot jobs disable themselves
 		if fire {
-			s.DB.ExecContext(ctx, `UPDATE scheduler_jobs SET last_run = ?, next_run = ?, enabled = ? WHERE id = ?`, now.UnixMilli(), next, enabled, j.ID)
+			// Advance next_run before firing. If that write fails the job is
+			// not fired: otherwise it would fire again on every tick.
+			if _, err := s.DB.ExecContext(ctx, `UPDATE scheduler_jobs SET last_run = ?, next_run = ?, enabled = ? WHERE id = ?`, now.UnixMilli(), next, enabled, j.ID); err != nil {
+				s.warn("scheduler: cannot record run; not firing", "job", j.ID, "automation", j.Automation, "err", err)
+				continue
+			}
 			s.fire(ctx, j, late > Grace)
 		} else {
-			s.DB.ExecContext(ctx, `UPDATE scheduler_jobs SET next_run = ?, enabled = ? WHERE id = ?`, next, enabled, j.ID)
+			if _, err := s.DB.ExecContext(ctx, `UPDATE scheduler_jobs SET next_run = ?, enabled = ? WHERE id = ?`, next, enabled, j.ID); err != nil {
+				s.warn("scheduler: cannot reschedule missed job", "job", j.ID, "automation", j.Automation, "err", err)
+				continue
+			}
 			if s.Log != nil {
 				s.Log.Info("scheduler: skipped missed run", "job", j.ID, "automation", j.Automation, "late", late.String())
 			}
@@ -325,9 +338,7 @@ func (s *Scheduler) fire(ctx context.Context, j Job, missed bool) {
 	if missed {
 		trigger = "schedule(missed)"
 	}
-	s.wg.Add(1)
-	go func() {
-		defer s.wg.Done()
+	s.wg.Go(func() {
 		defer func() {
 			s.mu.Lock()
 			delete(s.running, j.ID)
@@ -336,5 +347,5 @@ func (s *Scheduler) fire(ctx context.Context, j Job, missed bool) {
 		if err := s.Run(ctx, j.Automation, trigger); err != nil && s.Log != nil {
 			s.Log.Warn("scheduler: run failed", "job", j.ID, "automation", j.Automation, "err", err)
 		}
-	}()
+	})
 }

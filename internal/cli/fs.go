@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/files"
+	"github.com/nexckycort/personal-os/internal/capabilities/files"
 )
 
 func init() { addCommand(newFsCmd) }
@@ -27,7 +27,7 @@ func printFileEntries(app *App, w io.Writer, es []files.Entry, full bool) {
 		}
 		size := "-"
 		if e.Type == "file" {
-			size = Bytes(uint64(e.Size))
+			size = SizeBytes(e.Size)
 		}
 		fmt.Fprintf(t, "%s\t%s\t%s\t%s\n", e.Mode, size, e.ModTime.Local().Format("2006-01-02 15:04"), name)
 	}
@@ -77,7 +77,7 @@ func newFsCmd(app *App) *cobra.Command {
 		Use: "stat <path>", Short: "Show file metadata", Example: "  pc fs stat ~/Downloads/file.pdf", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return RunAction(app, cmd, "files.stat", map[string]string{"path": args[0]}, func(w io.Writer, e files.Entry) {
-				KV(w, "Path", e.Path, "Type", e.Type, "Size", Bytes(uint64(e.Size)), "Mode", e.Mode, "Modified", e.ModTime.Local().Format("2006-01-02 15:04:05"), "Symlink", e.SymlinkTarget)
+				KV(w, "Path", e.Path, "Type", e.Type, "Size", SizeBytes(e.Size), "Mode", e.Mode, "Modified", e.ModTime.Local().Format("2006-01-02 15:04:05"), "Symlink", e.SymlinkTarget)
 			})
 		},
 	}

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/database"
-	"personal-os/internal/events"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func setup(t *testing.T) (*Manager, context.CancelFunc) {

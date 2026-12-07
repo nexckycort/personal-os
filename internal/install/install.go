@@ -14,12 +14,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
-	"personal-os/internal/config"
-	"personal-os/internal/discovery"
-	"personal-os/internal/platform/linux"
-	"personal-os/systemd"
+	"github.com/nexckycort/personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/discovery"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/systemd"
 )
 
 // Units installed, in start order.
@@ -92,13 +93,13 @@ func (in *Installer) Install(ctx context.Context, enable bool) error {
 	}
 	// 6. daemon-reload
 	if out, err := in.Systemctl(ctx, "daemon-reload"); err != nil {
-		return fmt.Errorf("systemctl --user daemon-reload: %v: %s", err, out)
+		return fmt.Errorf("systemctl --user daemon-reload: %w: %s", err, out)
 	}
 	in.logf("• systemd: user units reloaded")
 	// 7. Enable daemon (dashboard stays disabled)
 	if enable {
 		if out, err := in.Systemctl(ctx, "enable", "pc-daemon.service"); err != nil {
-			return fmt.Errorf("enable pc-daemon.service: %v: %s", err, out)
+			return fmt.Errorf("enable pc-daemon.service: %w: %s", err, out)
 		}
 		in.logf("• pc-daemon.service enabled (starts with your graphical session)")
 	} else {
@@ -121,7 +122,8 @@ func (in *Installer) installBinary() error {
 }
 
 func (in *Installer) writeUnits() error {
-	if err := os.MkdirAll(in.UnitDir, 0o755); err != nil {
+	// ~/.config/systemd/user is a standard, non-secret directory.
+	if err := os.MkdirAll(in.UnitDir, 0o755); err != nil { //nolint:gosec // G301: conventional mode for the systemd user unit dir
 		return err
 	}
 	for name, content := range systemd.Units() {
@@ -151,10 +153,15 @@ func RenderUnit(unit []byte, binPath string) []byte {
 // are kept unless purge is true (the caller must have confirmed).
 func (in *Installer) Uninstall(ctx context.Context, purge bool) error {
 	if in.Systemctl != nil {
-		for i := len(Units) - 1; i >= 0; i-- {
-			u := Units[i]
-			in.Systemctl(ctx, "stop", u)
-			in.Systemctl(ctx, "disable", u)
+		for _, u := range slices.Backward(Units) {
+
+			// Best effort: a unit that is not loaded cannot be stopped or
+			// disabled, and uninstall must still remove the files.
+			for _, verb := range []string{"stop", "disable"} {
+				if out, err := in.Systemctl(ctx, verb, u); err != nil {
+					in.logf("• %s %s: %v %s", verb, u, err, out)
+				}
+			}
 		}
 	}
 	for _, u := range Units {
@@ -166,7 +173,9 @@ func (in *Installer) Uninstall(ctx context.Context, purge bool) error {
 		}
 	}
 	if in.Systemctl != nil {
-		in.Systemctl(ctx, "daemon-reload")
+		if out, err := in.Systemctl(ctx, "daemon-reload"); err != nil {
+			in.logf("• daemon-reload: %v %s", err, out)
+		}
 	}
 	if err := os.Remove(in.BinPath); err == nil {
 		in.logf("• removed %s", in.BinPath)
@@ -196,7 +205,7 @@ func (in *Installer) Upgrade(ctx context.Context) error {
 		return fmt.Errorf("%s is not installed; run `pc install` first", in.BinPath)
 	}
 	if same(in.Self, in.BinPath) {
-		return fmt.Errorf("this is the installed binary; run `pc upgrade` from a new build (e.g. ./dist/pc upgrade)")
+		return errors.New("this is the installed binary; run `pc upgrade` from a new build (e.g. ./dist/pc upgrade)")
 	}
 	if err := copyAtomic(in.Self, in.BinPath, 0o755); err != nil {
 		return err
@@ -208,11 +217,13 @@ func (in *Installer) Upgrade(ctx context.Context) error {
 	if in.Systemctl == nil {
 		return nil
 	}
-	in.Systemctl(ctx, "daemon-reload")
+	if out, err := in.Systemctl(ctx, "daemon-reload"); err != nil {
+		return fmt.Errorf("systemctl --user daemon-reload: %w: %s", err, out)
+	}
 	for _, u := range Units {
 		if st, _ := in.Systemctl(ctx, "is-active", u); st == "active" {
 			if out, err := in.Systemctl(ctx, "restart", u); err != nil {
-				return fmt.Errorf("restart %s: %v: %s", u, err, out)
+				return fmt.Errorf("restart %s: %w: %s", u, err, out)
 			}
 			in.logf("• restarted %s", u)
 		}
@@ -237,7 +248,7 @@ func copyAtomic(src, dst string, mode os.FileMode) error {
 // writeAtomic writes to a temp file in the same directory and renames it, so
 // a running binary is never truncated in place.
 func writeAtomic(dst string, b []byte, mode os.FileMode) error {
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil { //nolint:gosec // G301: ~/.local/bin must stay traversable (it is on PATH)
 		return err
 	}
 	f, err := os.CreateTemp(filepath.Dir(dst), "."+filepath.Base(dst)+".tmp-*")
@@ -247,15 +258,15 @@ func writeAtomic(dst string, b []byte, mode os.FileMode) error {
 	tmp := f.Name()
 	defer os.Remove(tmp)
 	if _, err := f.Write(b); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	if err := f.Chmod(mode); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	if err := f.Sync(); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	if err := f.Close(); err != nil {

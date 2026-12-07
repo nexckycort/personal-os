@@ -7,13 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	"personal-os/internal/events"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Containers starts/stops engine containers for a workspace.
@@ -108,17 +109,12 @@ func (m *Manager) Get(ctx context.Context, name string) (Record, error) {
 
 // List returns all workspaces.
 func (m *Manager) List(ctx context.Context) ([]Record, error) {
-	rows, err := m.DB.QueryContext(ctx, `SELECT name FROM workspaces ORDER BY name`)
+	// Names are read first and the cursor closed before the per-row Get
+	// queries, so a small connection pool never deadlocks.
+	names, err := queryNames(ctx, m.DB, `SELECT name FROM workspaces ORDER BY name`)
 	if err != nil {
 		return nil, err
 	}
-	var names []string
-	for rows.Next() {
-		var n string
-		rows.Scan(&n)
-		names = append(names, n)
-	}
-	rows.Close()
 	out := []Record{}
 	for _, n := range names {
 		r, err := m.Get(ctx, n)
@@ -346,7 +342,7 @@ func (m *Manager) Start(ctx context.Context, name string, o StartOptions) (Start
 		}
 	}
 	now := m.now().UnixMilli()
-	m.DB.ExecContext(ctx, `UPDATE workspaces SET last_state = 'running', last_started_at = ? WHERE name = ?`, now, name)
+	m.recordState(ctx, name, `UPDATE workspaces SET last_state = 'running', last_started_at = ? WHERE name = ?`, now, name)
 	if m.Bus != nil {
 		m.Bus.Publish("workspace.started", map[string]any{"name": name, "started": res.Started})
 	}
@@ -414,8 +410,8 @@ func (m *Manager) Stop(ctx context.Context, name string) (StopResult, error) {
 		active[s.Unit] = s.Running() || s.ActiveState == "deactivating"
 	}
 	var errs []error
-	for i := len(order) - 1; i >= 0; i-- {
-		unit := UnitName(name, order[i].Name)
+	for _, o := range slices.Backward(order) {
+		unit := UnitName(name, o.Name)
 		if !active[unit] {
 			continue
 		}
@@ -423,20 +419,34 @@ func (m *Manager) Stop(ctx context.Context, name string) (StopResult, error) {
 			errs = append(errs, err)
 			continue
 		}
-		res.Stopped = append(res.Stopped, order[i].Name)
+		res.Stopped = append(res.Stopped, o.Name)
 	}
 	if m.Containers != nil {
-		for i := len(d.Containers) - 1; i >= 0; i-- {
-			if err := m.Containers.Stop(ctx, d.Containers[i]); err != nil {
+		for _, v := range slices.Backward(d.Containers) {
+			if err := m.Containers.Stop(ctx, v); err != nil {
 				errs = append(errs, err)
 			}
 		}
 	}
-	m.DB.ExecContext(ctx, `UPDATE workspaces SET last_state = 'stopped', last_stopped_at = ? WHERE name = ?`, m.now().UnixMilli(), name)
+	m.recordState(ctx, name, `UPDATE workspaces SET last_state = 'stopped', last_stopped_at = ? WHERE name = ?`, m.now().UnixMilli(), name)
 	if m.Bus != nil {
 		m.Bus.Publish("workspace.stopped", map[string]any{"name": name, "stopped": res.Stopped})
 	}
 	return res, errors.Join(errs...)
+}
+
+// recordState persists informational state (live state always comes from
+// systemd), so a failed write is logged rather than failing the operation.
+func (m *Manager) recordState(ctx context.Context, name, query string, args ...any) {
+	if _, err := m.DB.ExecContext(ctx, query, args...); err != nil {
+		m.warn("workspace state write failed", "workspace", name, "err", err)
+	}
+}
+
+func (m *Manager) warn(msg string, args ...any) {
+	if m.Log != nil {
+		m.Log.Warn(msg, args...)
+	}
 }
 
 // Reconcile refreshes last_state from systemd after a daemon restart. Units
@@ -444,6 +454,7 @@ func (m *Manager) Stop(ctx context.Context, name string) (StopResult, error) {
 func (m *Manager) Reconcile(ctx context.Context) {
 	list, err := m.List(ctx)
 	if err != nil {
+		m.warn("workspace reconcile: list failed", "err", err)
 		return
 	}
 	for _, r := range list {
@@ -452,7 +463,7 @@ func (m *Manager) Reconcile(ctx context.Context) {
 			continue
 		}
 		if st.State != r.LastState {
-			m.DB.ExecContext(ctx, `UPDATE workspaces SET last_state = ? WHERE name = ?`, st.State, r.Definition.Name)
+			m.recordState(ctx, r.Definition.Name, `UPDATE workspaces SET last_state = ? WHERE name = ?`, st.State, r.Definition.Name)
 			if m.Log != nil {
 				m.Log.Info("workspace reconciled", "workspace", r.Definition.Name, "recorded", r.LastState, "actual", st.State)
 			}
@@ -482,4 +493,21 @@ func (m *Manager) Logs(ctx context.Context, name, process string, lines int, aft
 		return []LogLine{}, "", nil
 	}
 	return m.Systemd.Logs(ctx, units, lines, after)
+}
+
+func queryNames(ctx context.Context, db *sql.DB, query string) ([]string, error) {
+	rows, err := db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		names = append(names, n)
+	}
+	return names, rows.Err()
 }

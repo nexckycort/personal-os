@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -17,7 +18,7 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Exec carries per-execution context into handlers.
@@ -206,7 +207,7 @@ func strictUnmarshal(raw json.RawMessage, v any) error {
 		return err
 	}
 	if dec.More() {
-		return fmt.Errorf("trailing data after input object")
+		return errors.New("trailing data after input object")
 	}
 	return nil
 }

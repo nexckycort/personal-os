@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func TestUnavailable(t *testing.T) {
@@ -22,8 +22,7 @@ func TestUnavailable(t *testing.T) {
 	if err := c.Call(context.Background(), "system.uptime", nil, nil); !errors.Is(err, ErrDaemonUnavailable) {
 		t.Fatalf("call: %v", err)
 	}
-	var pe *protocol.Error
-	if errors.As(err, &pe) {
+	if _, ok := errors.AsType[*protocol.Error](err); ok {
 		t.Fatal("unavailable must not be a protocol error")
 	}
 }

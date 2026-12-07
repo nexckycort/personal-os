@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/notifications"
+	"github.com/nexckycort/personal-os/internal/capabilities/notifications"
 )
 
 func init() { addCommand(newNotifyCmd) }

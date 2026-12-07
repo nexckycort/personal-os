@@ -3,11 +3,11 @@ package automation
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // NameInput addresses an automation.
@@ -41,7 +41,7 @@ type HistoryInput struct {
 
 func (in *HistoryInput) Validate() error {
 	if in.Limit < 0 || in.Limit > 500 {
-		return fmt.Errorf("limit must be 0..500")
+		return errors.New("limit must be 0..500")
 	}
 	return nil
 }
@@ -167,7 +167,9 @@ func Register(reg *actions.Registry, e *Engine) {
 		DryRun: true,
 		Summarize: func(raw json.RawMessage) string {
 			var in RunInput
-			json.Unmarshal(raw, &in)
+			if json.Unmarshal(raw, &in) != nil {
+				return "run automation"
+			}
 			return "run automation " + in.Name
 		},
 	}

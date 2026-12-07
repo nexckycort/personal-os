@@ -3,12 +3,13 @@ package cli
 import (
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/system"
-	"personal-os/internal/telemetry"
+	"github.com/nexckycort/personal-os/internal/capabilities/system"
+	"github.com/nexckycort/personal-os/internal/telemetry"
 )
 
 func init() { addCommand(newSysCmd) }
@@ -74,7 +75,7 @@ func newSysCmd(app *App) *cobra.Command {
 				for _, b := range p.Batteries {
 					ac := "-"
 					if p.ACOnline != nil {
-						ac = fmt.Sprint(*p.ACOnline)
+						ac = strconv.FormatBool(*p.ACOnline)
 					}
 					KV(w, "Battery", b.Name, "Status", b.Status, "Charge", scOpt(b.CapacityPct, "%.0f%%"), "Power", scOpt(b.PowerW, "%.1f W"),
 						"Remaining", scOpt(b.TimeRemainingMin, "%.0f min"), "Health", scOpt(b.HealthPct, "%.0f%%"), "Energy", scOpt(b.EnergyNowWh, "%.1f Wh")+" / "+scOpt(b.EnergyFullWh, "%.1f Wh"),

@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/dashboard"
-	"personal-os/internal/doctor"
-	"personal-os/internal/skills"
+	"github.com/nexckycort/personal-os/internal/dashboard"
+	"github.com/nexckycort/personal-os/internal/doctor"
+	"github.com/nexckycort/personal-os/internal/skills"
 )
 
 func init() {

@@ -9,7 +9,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"personal-os/internal/client"
+	"github.com/nexckycort/personal-os/internal/client"
 )
 
 func isUnavailable(err error) bool { return errors.Is(err, client.ErrDaemonUnavailable) }

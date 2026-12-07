@@ -15,7 +15,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // ToolName maps an action ID to its stable MCP tool name (dots → underscores).
@@ -70,8 +70,6 @@ func Description(a protocol.Action) string {
 	return b.String()
 }
 
-func boolPtr(v bool) *bool { return &v }
-
 // ToolFor converts an action into an MCP tool definition.
 func ToolFor(a protocol.Action) *sdk.Tool {
 	t := &sdk.Tool{
@@ -83,11 +81,11 @@ func ToolFor(a protocol.Action) *sdk.Tool {
 			Title:          a.Name,
 			ReadOnlyHint:   a.Risk == protocol.RiskRead,
 			IdempotentHint: a.Idempotent,
-			OpenWorldHint:  boolPtr(false),
+			OpenWorldHint:  new(false),
 		},
 	}
 	if a.Risk != protocol.RiskRead {
-		t.Annotations.DestructiveHint = boolPtr(a.Risk == protocol.RiskDangerous)
+		t.Annotations.DestructiveHint = new(a.Risk == protocol.RiskDangerous)
 	}
 	// MCP requires structuredContent to be an object when an output schema is
 	// declared; only advertise object schemas (task-mode actions return a
@@ -127,7 +125,7 @@ func executeApprovedTool() *sdk.Tool {
 			"If the approval is still pending the result says so; ask the user to approve it with `pc approvals approve <id>` or in the dashboard. " +
 			"This tool cannot approve anything.",
 		InputSchema: json.RawMessage(`{"type":"object","properties":{"approval_id":{"type":"string","description":"Approval ID returned by the original call"}},"required":["approval_id"],"additionalProperties":false}`),
-		Annotations: &sdk.ToolAnnotations{Title: "Execute approved request", DestructiveHint: boolPtr(true), OpenWorldHint: boolPtr(false)},
+		Annotations: &sdk.ToolAnnotations{Title: "Execute approved request", DestructiveHint: new(true), OpenWorldHint: new(false)},
 	}
 }
 

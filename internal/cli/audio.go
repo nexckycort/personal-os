@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/audio"
+	"github.com/nexckycort/personal-os/internal/capabilities/audio"
 )
 
 func init() { addCommand(newAudioCmd) }

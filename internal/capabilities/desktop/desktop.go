@@ -10,19 +10,21 @@ package desktop
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/godbus/dbus/v5"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/config"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // VirtualDesktop is a compositor virtual desktop.
@@ -128,7 +130,7 @@ type SwitchInput struct {
 // Validate implements actions.Validator.
 func (s *SwitchInput) Validate() error {
 	if s.Workspace == "" {
-		return fmt.Errorf("workspace is required")
+		return errors.New("workspace is required")
 	}
 	return nil
 }
@@ -144,12 +146,12 @@ func (s *ScreenshotInput) Validate() error {
 	switch s.Mode {
 	case "", "fullscreen", "monitor", "active_window":
 	default:
-		return fmt.Errorf("mode must be fullscreen, monitor or active_window")
+		return errors.New("mode must be fullscreen, monitor or active_window")
 	}
 	switch s.Destination {
 	case "", "cache", "pictures":
 	default:
-		return fmt.Errorf("destination must be cache or pictures")
+		return errors.New("destination must be cache or pictures")
 	}
 	return nil
 }
@@ -290,7 +292,7 @@ func RegisterWith(reg *actions.Registry, d capabilities.Deps, fixed Desktops) {
 
 func pick(ds []VirtualDesktop, sel string) (VirtualDesktop, bool) {
 	var n int
-	if _, err := fmt.Sscanf(sel, "%d", &n); err == nil && fmt.Sprint(n) == sel {
+	if _, err := fmt.Sscanf(sel, "%d", &n); err == nil && strconv.Itoa(n) == sel {
 		for _, v := range ds {
 			if v.Number == n {
 				return v, true
@@ -308,7 +310,7 @@ func pick(ds []VirtualDesktop, sel string) (VirtualDesktop, bool) {
 
 func screenshotTool(ctx context.Context, d capabilities.Deps) (string, error) {
 	if d.Runner == nil {
-		return "", fmt.Errorf("no command runner")
+		return "", errors.New("no command runner")
 	}
 	comp := ""
 	if d.Env != nil {
@@ -318,7 +320,7 @@ func screenshotTool(ctx context.Context, d capabilities.Deps) (string, error) {
 	case comp == "kwin" && linux.Has(d.Runner, "spectacle"):
 		return "spectacle", nil
 	case comp == "kwin":
-		return "", fmt.Errorf("spectacle is not installed (KWin only allows authorized apps to capture the screen)")
+		return "", errors.New("spectacle is not installed (KWin only allows authorized apps to capture the screen)")
 	case comp != "kwin" && linux.Has(d.Runner, "grim") && os.Getenv("WAYLAND_DISPLAY") != "":
 		return "grim", nil
 	}
@@ -366,6 +368,9 @@ func takeScreenshot(ctx context.Context, d capabilities.Deps, in ScreenshotInput
 	if err != nil {
 		return Screenshot{}, protocol.Errorf(protocol.CodeExternalFailure, "%s finished but produced no file", tool)
 	}
-	os.Chmod(path, 0o600)
+	if err := os.Chmod(path, 0o600); err != nil {
+		_ = os.Remove(path)
+		return Screenshot{}, protocol.Errorf(protocol.CodeInternal, "restrict screenshot permissions: %v", err)
+	}
 	return Screenshot{Path: path, Bytes: st.Size(), Mode: mode, Tool: tool}, nil
 }

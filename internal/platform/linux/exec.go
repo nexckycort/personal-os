@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // DefaultMaxOutput bounds captured stdout/stderr per command.
@@ -137,8 +137,7 @@ func (ExecRunner) Run(ctx context.Context, c Command) (Result, error) {
 		return res, protocol.Errorf(protocol.CodeTimeout, "%s timed out after %s", c.Name, c.Timeout)
 	}
 	if err != nil {
-		var ee *exec.ExitError
-		if errors.As(err, &ee) {
+		if _, ok := errors.AsType[*exec.ExitError](err); ok {
 			msg := strings.TrimSpace(string(res.Stderr))
 			if len(msg) > 512 {
 				msg = msg[:512]

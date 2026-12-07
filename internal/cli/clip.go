@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/clipboard"
+	"github.com/nexckycort/personal-os/internal/capabilities/clipboard"
 )
 
 func init() { addCommand(newClipCmd) }

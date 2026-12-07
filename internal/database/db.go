@@ -46,11 +46,11 @@ func Open(ctx context.Context, path string) (*DB, error) {
 	}
 	db := &DB{DB: sqldb, Path: path}
 	if err := db.PingContext(ctx); err != nil {
-		sqldb.Close()
+		_ = sqldb.Close()
 		return nil, err
 	}
 	if err := db.migrate(ctx); err != nil {
-		sqldb.Close()
+		_ = sqldb.Close()
 		return nil, err
 	}
 	return db, nil
@@ -109,11 +109,11 @@ func (db *DB) migrate(ctx context.Context) error {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, m.sql); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return fmt.Errorf("migration %s: %w", m.name, err)
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_migrations(version,name,applied_at) VALUES(?,?,?)`, m.version, m.name, time.Now().Unix()); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return err
 		}
 		if err := tx.Commit(); err != nil {

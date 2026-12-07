@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -24,10 +25,10 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // clkTck is USER_HZ; it is 100 on every supported Linux architecture.
@@ -188,7 +189,7 @@ func (r *Reader) readOne(pid int, boot time.Time, memTotal uint64) (Process, Sta
 		p.Command = "[" + st.Comm + "]"
 	}
 	if r.pageSize == 0 {
-		r.pageSize = uint64(os.Getpagesize())
+		r.pageSize = uint64(max(os.Getpagesize(), 0))
 	}
 	if st.RSSPages > 0 {
 		p.RSSBytes = uint64(st.RSSPages) * r.pageSize
@@ -197,7 +198,7 @@ func (r *Reader) readOne(pid int, boot time.Time, memTotal uint64) (Process, Sta
 		p.MemPercent = float64(int64(float64(p.RSSBytes)/float64(memTotal)*10000+0.5)) / 100
 	}
 	if !boot.IsZero() {
-		p.StartTime = boot.Add(time.Duration(st.StartTicks) * time.Second / clkTck)
+		p.StartTime = boot.Add(time.Duration(min(st.StartTicks, math.MaxInt64/uint64(time.Second))) * time.Second / clkTck)
 	}
 	return p, st, nil
 }
@@ -362,8 +363,8 @@ func (r *Reader) Inspect(pid int) (Details, error) {
 	}
 	if b, err := r.FS.ReadProc(strconv.Itoa(pid) + "/cgroup"); err == nil {
 		line := strings.TrimSpace(string(b))
-		if i := strings.LastIndex(line, "::"); i >= 0 {
-			d.CgroupPath = line[i+2:]
+		if _, after, ok := strings.CutLast(line, "::"); ok {
+			d.CgroupPath = after
 		}
 	}
 	if b, err := r.FS.ReadProc(strconv.Itoa(pid) + "/status"); err == nil {
@@ -503,7 +504,9 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 	def.Risk, def.Permissions, def.Idempotent, def.Timeout = protocol.RiskDangerous, []string{"processes.terminate"}, false, 5*time.Second
 	def.Summarize = func(raw json.RawMessage) string {
 		var in TerminateInput
-		json.Unmarshal(raw, &in)
+		if json.Unmarshal(raw, &in) != nil {
+			return "terminate a process"
+		}
 		name := "?"
 		if b, err := d.FS.ReadProc(strconv.Itoa(in.PID) + "/stat"); err == nil {
 			if st, err := ParseStat(b); err == nil {

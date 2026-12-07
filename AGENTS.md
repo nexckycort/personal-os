@@ -8,7 +8,7 @@ first), shipped as one Go binary named `pc`. Read this before changing code.
 - Go 1.27 (pinned in `.mise.toml`; if `go` is not on PATH use
   `~/.local/share/mise/installs/go/1.27.4/bin/go`).
 - Bun only for building the dashboard (`apps/dashboard`). Never needed at runtime.
-- Single Go module: `personal-os`. Prefer the standard library. Already
+- Single Go module: `github.com/nexckycort/personal-os`. Prefer the standard library. Already
   vendored-in dependencies: cobra (CLI + completions), BurntSushi/toml (config),
   modernc.org/sqlite (CGO-free SQLite), godbus/dbus/v5 (D-Bus),
   google/jsonschema-go (schemas), modelcontextprotocol/go-sdk (MCP).

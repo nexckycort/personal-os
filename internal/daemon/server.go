@@ -14,15 +14,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/approvals"
-	"personal-os/internal/audit"
-	"personal-os/internal/buildinfo"
-	"personal-os/internal/events"
-	"personal-os/internal/permissions"
-	"personal-os/internal/protocol"
-	"personal-os/internal/security"
-	"personal-os/internal/tasks"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/approvals"
+	"github.com/nexckycort/personal-os/internal/audit"
+	"github.com/nexckycort/personal-os/internal/buildinfo"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/permissions"
+	"github.com/nexckycort/personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/tasks"
 )
 
 // API serves the internal HTTP API over the Unix socket.
@@ -101,7 +101,7 @@ func (a *API) middleware(next http.Handler) http.Handler {
 		r.Body = http.MaxBytesReader(w, r.Body, protocol.MaxRequestBytes)
 		defer func() {
 			if p := recover(); p != nil {
-				if p == http.ErrAbortHandler {
+				if err, ok := p.(error); ok && errors.Is(err, http.ErrAbortHandler) {
 					panic(p)
 				}
 				a.Log.Error("handler panic", "request_id", rid, "panic", fmt.Sprint(p))
@@ -115,8 +115,9 @@ func (a *API) middleware(next http.Handler) http.Handler {
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	enc := json.NewEncoder(w)
-	enc.Encode(v)
+	// The status line is already sent; an encode error means the client went
+	// away, which there is nothing left to report to.
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 func writeErr(w http.ResponseWriter, rid string, err error) {
@@ -228,8 +229,7 @@ func (a *API) execute(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
-		var mbe *http.MaxBytesError
-		if errors.As(err, &mbe) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeErr(w, rid, protocol.Errorf(protocol.CodeTooLarge, "request body exceeds %d bytes", protocol.MaxRequestBytes))
 			return
 		}
@@ -346,7 +346,7 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case <-keepalive.C:
-			if _, err := fmt.Fprintf(w, ": keepalive dropped=%d\n\n", sub.Dropped()); err != nil {
+			if _, err := fmt.Fprintf(w, ": keepalive dropped=%d\n\n", sub.Dropped()); err != nil { //nolint:gosec // G705: SSE comment with an integer, not HTML
 				return
 			}
 			fl.Flush()

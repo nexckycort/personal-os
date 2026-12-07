@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	"personal-os/internal/security"
+	"github.com/nexckycort/personal-os/internal/security"
 )
 
 // Control socket API (private, same-UID only). Used by `pc dash open`,

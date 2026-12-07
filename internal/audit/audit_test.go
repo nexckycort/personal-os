@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/database"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func TestListPaginatePrune(t *testing.T) {
@@ -19,7 +19,7 @@ func TestListPaginatePrune(t *testing.T) {
 	defer db.Close()
 	l := New(db.DB)
 	old := time.Now().Add(-48 * time.Hour)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		e := protocol.AuditEntry{ActionID: "a.b", ClientID: "cli:1", Status: "completed"}
 		if i == 0 {
 			e.Time = old

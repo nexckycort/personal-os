@@ -1,5 +1,11 @@
 # Personal OS
 
+[![CI](https://github.com/nexckycort/personal-os/actions/workflows/ci.yml/badge.svg)](https://github.com/nexckycort/personal-os/actions/workflows/ci.yml)
+[![Lint](https://github.com/nexckycort/personal-os/actions/workflows/lint.yml/badge.svg)](https://github.com/nexckycort/personal-os/actions/workflows/lint.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/nexckycort/personal-os.svg)](https://pkg.go.dev/github.com/nexckycort/personal-os)
+[![Go Report Card](https://goreportcard.com/badge/github.com/nexckycort/personal-os)](https://goreportcard.com/report/github.com/nexckycort/personal-os)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Personal OS is a local-first, AI-first programmable layer over Linux (Arch
 Linux first). It exposes your computer's capabilities — system information,
 processes, audio, network, desktop, packages, services, workspaces,
@@ -22,6 +28,26 @@ authenticates them with kernel peer credentials and applies per-client
 permissions, approvals for dangerous actions and an audit log.
 
 ## Install
+
+### From a release
+
+Tagged releases (`v*`) are built by GoReleaser. Download the `personal-os_<version>_linux_<arch>.tar.gz` archive for your
+architecture from [GitHub Releases](https://github.com/nexckycort/personal-os/releases),
+verify it against `checksums.txt`, extract it and run `./pc install`.
+Release binaries are static (no CGO) and embed the full dashboard.
+
+### With `go install`
+
+```sh
+go install github.com/nexckycort/personal-os/cmd/pc@latest
+```
+
+This builds the CLI, daemon and MCP server, but **the dashboard is only a
+placeholder page**: its compiled assets are not committed to the repository,
+so `go install` cannot embed them. Use a release or build from source for the
+web dashboard.
+
+### From source
 
 Requirements to **build**: Go 1.27 and Bun (dashboard only). Requirements to
 **run**: Linux with systemd user sessions. Nothing runs as root.
@@ -139,3 +165,12 @@ make test              # go test -race ./... + dashboard tests
 make test-integration  # end-to-end tests of the real binary
 make lint
 ```
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © Nestor Cortina

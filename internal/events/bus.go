@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Bus is a thread-safe publish/subscribe hub.

@@ -3,6 +3,7 @@ package system
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
@@ -74,14 +75,14 @@ func ParseProcStat(b []byte) (ProcStat, error) {
 		}
 	}
 	if !found {
-		return ps, fmt.Errorf("/proc/stat: aggregate cpu line missing")
+		return ps, errors.New("/proc/stat: aggregate cpu line missing")
 	}
 	return ps, nil
 }
 
 func parseCPULine(f []string) (CPUTimes, error) {
 	if len(f) < 5 {
-		return CPUTimes{}, fmt.Errorf("/proc/stat: short cpu line")
+		return CPUTimes{}, errors.New("/proc/stat: short cpu line")
 	}
 	v := make([]uint64, 8)
 	for i := 0; i < 8 && i+1 < len(f); i++ {

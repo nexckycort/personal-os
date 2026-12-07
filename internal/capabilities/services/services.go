@@ -16,10 +16,10 @@ import (
 	"strings"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 var unitPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9@._:\\-]{0,254}$`)
@@ -277,6 +277,9 @@ func jstr(v json.RawMessage) string {
 	var arr []int
 	if json.Unmarshal(v, &arr) == nil {
 		for _, c := range arr {
+			if c < 0 || c > 255 {
+				return string(v) // not a byte array after all
+			}
 			bs = append(bs, byte(c))
 		}
 		return string(bs)
@@ -357,7 +360,9 @@ func Register(reg *actions.Registry, d capabilities.Deps) {
 		v := verb
 		def.Summarize = func(raw json.RawMessage) string {
 			var in NameInput
-			json.Unmarshal(raw, &in)
+			if json.Unmarshal(raw, &in) != nil {
+				return v + " a service"
+			}
 			return fmt.Sprintf("%s %s (%s scope)", v, in.Name, normScope(in.Scope))
 		}
 		actions.Register(reg, def, func(ctx context.Context, in NameInput, _ *actions.Exec) (ChangeResult, error) {

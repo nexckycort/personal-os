@@ -17,8 +17,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/client"
-	"personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/client"
+	"github.com/nexckycort/personal-os/internal/config"
 )
 
 // App holds global flags and lazily constructed dependencies.
@@ -120,8 +120,7 @@ func Main(args []string) int {
 	if err == nil {
 		return ExitOK
 	}
-	var ec *exitError
-	if errors.As(err, &ec) {
+	if ec, ok := errors.AsType[*exitError](err); ok {
 		if ec.err != nil && !ec.silent {
 			app.printError(ec.err)
 		}

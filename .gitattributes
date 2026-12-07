@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.webp binary
+
+api/openapi.yaml linguist-generated=true
+api/schemas/** linguist-generated=true
+apps/dashboard/src/api/types.gen.ts linguist-generated=true
+apps/dashboard/bun.lock linguist-generated=true

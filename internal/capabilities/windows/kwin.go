@@ -21,7 +21,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Rect is a window frame geometry in logical pixels.
@@ -146,10 +146,12 @@ func (k *KWin) Run(ctx context.Context, body string) (json.RawMessage, error) {
 	}
 	defer os.Remove(f.Name())
 	if _, err := f.WriteString(BuildScript(conn.Names()[0], token, body)); err != nil {
-		f.Close()
+		_ = f.Close()
 		return nil, err
 	}
-	f.Close()
+	if err := f.Close(); err != nil {
+		return nil, err
+	}
 
 	plugin := "personal-os-" + token
 	scripting := conn.Object("org.kde.KWin", "/Scripting")

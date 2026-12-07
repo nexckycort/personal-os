@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"personal-os/internal/client"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/client"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // MaxBodyBytes bounds web request bodies.
@@ -136,7 +136,10 @@ func isLoopback(r *http.Request) bool {
 }
 
 func (s *Server) setCookie(w http.ResponseWriter, value string, maxAge int) {
-	http.SetCookie(w, &http.Cookie{
+	// Secure is set whenever the dashboard serves TLS (always for remote
+	// mode). Local mode serves plain HTTP on loopback only, where browsers
+	// would drop a Secure cookie; HttpOnly + SameSite=Strict still apply.
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is conditional on TLS, see above
 		Name: s.cookieName(), Value: value, Path: "/", MaxAge: maxAge,
 		HttpOnly: true, Secure: s.opts.TLSCert != "", SameSite: http.SameSiteStrictMode,
 	})
@@ -177,7 +180,9 @@ func (s *Server) pairPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	pairTmpl.Execute(w, map[string]string{})
+	if err := pairTmpl.Execute(w, map[string]string{}); err != nil {
+		s.log.Warn("render pairing page", "err", err)
+	}
 }
 
 func (s *Server) pairSubmit(w http.ResponseWriter, r *http.Request) {
@@ -198,7 +203,9 @@ func (s *Server) pairSubmit(w http.ResponseWriter, r *http.Request) {
 		s.log.Warn("pairing rejected", "ip", clientIP(r))
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusUnauthorized)
-		pairTmpl.Execute(w, map[string]string{"Error": "Invalid or expired code."})
+		if err := pairTmpl.Execute(w, map[string]string{"Error": "Invalid or expired code."}); err != nil {
+			s.log.Warn("render pairing page", "err", err)
+		}
 		return
 	}
 	s.setCookie(w, cookie, int(RemoteSessionTTL.Seconds()))
@@ -292,8 +299,7 @@ func (s *Server) execute(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
-		var mbe *http.MaxBytesError
-		if errors.As(err, &mbe) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeErr(w, protocol.Errorf(protocol.CodeTooLarge, "request body exceeds %d bytes", MaxBodyBytes))
 			return
 		}
@@ -344,24 +350,21 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		case <-ctx.Done():
 		}
 	}()
+	// mu serialises writes to w between the relay and the keepalive writer.
 	var mu sync.Mutex
-	started := false
-	start := func() {
-		if started {
-			return
-		}
-		started = true
-		w.Header().Set("Content-Type", "text/event-stream")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Accel-Buffering", "no")
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, "retry: 3000\n: connected\n\n")
-		fl.Flush()
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+	if _, err := fmt.Fprint(w, "retry: 3000\n: connected\n\n"); err != nil {
+		return
 	}
-	mu.Lock()
-	start()
-	mu.Unlock()
-	go func() {
+	fl.Flush()
+
+	// The keepalive goroutine must have exited before the handler returns:
+	// writing to a ResponseWriter after ServeHTTP returns is invalid.
+	var wg sync.WaitGroup
+	wg.Go(func() {
 		t := time.NewTicker(15 * time.Second)
 		defer t.Stop()
 		for {
@@ -381,11 +384,13 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
-	}()
+	})
+	defer wg.Wait()
+	defer cancel() // runs before wg.Wait (LIFO), stopping the keepalive writer
 	err := s.daemonFor(sessionFrom(r)).Events(ctx, types, func(ev protocol.Event) error {
 		b, err := json.Marshal(ev)
 		if err != nil {
-			return nil
+			return nil // skip an unencodable event instead of ending the stream
 		}
 		mu.Lock()
 		defer mu.Unlock()
@@ -403,9 +408,6 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		fl.Flush()
 		mu.Unlock()
 	}
-	cancel()
-	mu.Lock() // wait for keepalive writer
-	mu.Unlock()
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

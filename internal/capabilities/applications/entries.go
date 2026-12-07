@@ -150,7 +150,7 @@ func ParseEntry(r *bufio.Scanner, id, path string, locales []string) (Entry, boo
 
 func list(s string) []string {
 	var out []string
-	for _, p := range strings.Split(s, ";") {
+	for p := range strings.SplitSeq(s, ";") {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
 		}
@@ -171,7 +171,7 @@ func DataDirs() []string {
 		dd = "/usr/local/share:/usr/share"
 	}
 	seen := map[string]bool{dirs[0]: true}
-	for _, d := range strings.Split(dd, ":") {
+	for d := range strings.SplitSeq(dd, ":") {
 		if d == "" || !filepath.IsAbs(d) {
 			continue
 		}
@@ -190,7 +190,9 @@ func Index(dirs []string, locales []string, desktops []string, lookPath func(str
 	byID := map[string]Entry{}
 	masked := map[string]bool{}
 	for _, dir := range dirs {
-		filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		// The callback never returns an error (unreadable entries are skipped),
+		// so WalkDir cannot fail.
+		_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".desktop") {
 				return nil
 			}
@@ -199,7 +201,7 @@ func Index(dirs []string, locales []string, desktops []string, lookPath func(str
 			if _, ok := byID[id]; ok || masked[id] {
 				return nil
 			}
-			f, err := os.Open(path)
+			f, err := os.Open(path) //nolint:gosec // G122: read-only parse of XDG application dirs; a swapped symlink can only change which .desktop text is read
 			if err != nil {
 				return nil
 			}

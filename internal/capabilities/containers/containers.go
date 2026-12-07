@@ -3,13 +3,12 @@ package containers
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Provider lazily detects the engine and caches availability.
@@ -96,7 +95,7 @@ type StopInput struct {
 
 func (in *StopInput) Validate() error {
 	if in.Timeout < 0 || in.Timeout > 300 {
-		return fmt.Errorf("timeout must be 0..300")
+		return errors.New("timeout must be 0..300")
 	}
 	return nil
 }
@@ -128,7 +127,7 @@ type LogsInput struct {
 
 func (in *LogsInput) Validate() error {
 	if in.Tail < 0 || in.Tail > 2000 {
-		return fmt.Errorf("tail must be 0..2000")
+		return errors.New("tail must be 0..2000")
 	}
 	return nil
 }

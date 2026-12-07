@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -10,7 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func init() {
@@ -148,7 +149,7 @@ func (a *App) Execute(cmd *cobra.Command, id string, input json.RawMessage, back
 			if _, err := a.Client().ResolveApproval(ctx, apr.ID, false); err != nil {
 				return resp, err
 			}
-			return resp, &exitError{code: ExitApproval, err: fmt.Errorf("cancelled")}
+			return resp, &exitError{code: ExitApproval, err: errors.New("cancelled")}
 		}
 		if _, err := a.Client().ResolveApproval(ctx, apr.ID, true); err != nil {
 			return resp, err

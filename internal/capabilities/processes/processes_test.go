@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func TestParseStatWeirdComm(t *testing.T) {

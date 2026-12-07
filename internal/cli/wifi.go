@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/sys/unix"
 
-	"personal-os/internal/capabilities/network"
+	"github.com/nexckycort/personal-os/internal/capabilities/network"
 )
 
 func init() { addCommand(newWifiCmd) }
@@ -31,7 +31,7 @@ func scReadSecret(app *App, prompt string) (string, error) {
 	if err := unix.IoctlSetTermios(fd, unix.TCSETS, &noEcho); err != nil {
 		return "", err
 	}
-	defer unix.IoctlSetTermios(fd, unix.TCSETS, old)
+	defer func() { _ = unix.IoctlSetTermios(fd, unix.TCSETS, old) }() // best-effort echo restore
 	fmt.Fprint(app.Stderr, prompt)
 	line, err := bufio.NewReader(f).ReadString('\n')
 	fmt.Fprintln(app.Stderr)

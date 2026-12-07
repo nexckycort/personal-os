@@ -1,6 +1,6 @@
 // Package buildinfo exposes version information injected at link time:
 //
-//	go build -ldflags "-X personal-os/internal/buildinfo.Version=v0.1.0 -X personal-os/internal/buildinfo.Commit=abc123"
+//	go build -ldflags "-X github.com/nexckycort/personal-os/internal/buildinfo.Version=v0.1.0 -X github.com/nexckycort/personal-os/internal/buildinfo.Commit=abc123"
 package buildinfo
 
 import "runtime/debug"

@@ -11,11 +11,11 @@ import (
 	"sync"
 	"testing"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/database"
-	"personal-os/internal/events"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // fakeRunner simulates systemd: systemd-run marks a unit active, stop marks
@@ -174,7 +174,7 @@ func TestLifecycle(t *testing.T) {
 	if _, err := exec(t, reg, "workspace.create", map[string]any{"definition": def()}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := exec(t, reg, "workspace.create", map[string]any{"definition": def()}); err.(*protocol.Error).Code != protocol.CodeConflict {
+	if _, err := exec(t, reg, "workspace.create", map[string]any{"definition": def()}); protocol.AsError(err).Code != protocol.CodeConflict {
 		t.Fatalf("dup: %v", err)
 	}
 	out, err := exec(t, reg, "workspace.start", map[string]any{"name": "demo"})
@@ -220,7 +220,7 @@ func TestPortConflict(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := exec(t, reg, "workspace.start", map[string]any{"name": "demo"})
-	if err == nil || err.(*protocol.Error).Code != protocol.CodeConflict {
+	if err == nil || protocol.AsError(err).Code != protocol.CodeConflict {
 		t.Fatalf("expected conflict, got %v", err)
 	}
 }

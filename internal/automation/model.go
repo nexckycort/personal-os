@@ -15,13 +15,14 @@ package automation
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
 	"time"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/scheduler"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/scheduler"
 )
 
 // Limits that guard against runaway automations.
@@ -118,10 +119,10 @@ func (d *Definition) Validate(reg ActionLookup) error {
 	switch d.OnApproval {
 	case "", OnApprovalFail, OnApprovalWait:
 	default:
-		return fmt.Errorf("on_approval must be fail or wait")
+		return errors.New("on_approval must be fail or wait")
 	}
 	if len(d.Steps) == 0 {
-		return fmt.Errorf("at least one step is required")
+		return errors.New("at least one step is required")
 	}
 	for k := range d.Variables {
 		if !regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`).MatchString(k) {
@@ -341,7 +342,7 @@ func fieldEquals(output json.RawMessage, field string, want any) bool {
 	if json.Unmarshal(output, &v) != nil {
 		return false
 	}
-	for _, part := range strings.Split(field, ".") {
+	for part := range strings.SplitSeq(field, ".") {
 		m, ok := v.(map[string]any)
 		if !ok {
 			return false

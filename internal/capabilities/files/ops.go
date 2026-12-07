@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Entry describes a filesystem object.
@@ -279,7 +279,7 @@ func (s *Sandbox) Copy(ctx context.Context, src, dst string, dryRun bool, progre
 		return TransferResult{}, mapErrno(err, dh.Path)
 	}
 	out := os.NewFile(uintptr(dfd), dh.Path)
-	cleanup := func() { out.Close(); unix.Unlinkat(dh.ParentF, dh.Name, 0) }
+	cleanup := func() { _ = out.Close(); _ = unix.Unlinkat(dh.ParentF, dh.Name, 0) }
 	buf := make([]byte, 1<<20)
 	var done int64
 	for {
@@ -310,7 +310,10 @@ func (s *Sandbox) Copy(ctx context.Context, src, dst string, dryRun bool, progre
 		cleanup()
 		return TransferResult{}, mapErrno(err, dh.Path)
 	}
-	out.Close()
+	if err := out.Close(); err != nil {
+		_ = unix.Unlinkat(dh.ParentF, dh.Name, 0)
+		return TransferResult{}, mapErrno(err, dh.Path)
+	}
 	res.Bytes = done
 	return res, nil
 }

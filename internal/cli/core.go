@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"runtime"
@@ -11,10 +10,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/buildinfo"
-	"personal-os/internal/capabilities/system"
-	"personal-os/internal/client"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/buildinfo"
+	"github.com/nexckycort/personal-os/internal/capabilities/system"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func init() {
@@ -205,6 +203,3 @@ func newCapabilitiesCmd(app *App) *cobra.Command {
 	cmd.Flags().BoolVar(&showEnv, "env", false, "also print the detected environment")
 	return cmd
 }
-
-// isUnavailable reports whether err means the daemon is down.
-func isUnavailable(err error) bool { return errors.Is(err, client.ErrDaemonUnavailable) }

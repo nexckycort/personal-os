@@ -22,10 +22,10 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"personal-os/internal/buildinfo"
-	"personal-os/internal/config"
-	"personal-os/internal/dashboard"
-	"personal-os/internal/transport"
+	"github.com/nexckycort/personal-os/internal/buildinfo"
+	"github.com/nexckycort/personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/dashboard"
+	"github.com/nexckycort/personal-os/internal/transport"
 )
 
 func init() { addCommand(newDashCmd) }
@@ -244,7 +244,7 @@ func writeDropIn(ctx context.Context, env map[string]string) error {
 		}
 	}
 	if out, err := systemctl(ctx, "daemon-reload"); err != nil {
-		return fmt.Errorf("systemctl --user daemon-reload: %v: %s", err, out)
+		return fmt.Errorf("systemctl --user daemon-reload: %w: %s", err, out)
 	}
 	return nil
 }
@@ -357,7 +357,7 @@ func dashStartCmd(app *App, verb string) *cobra.Command {
 				}
 			}
 			if out, err := systemctl(ctx, verb, DashboardUnit); err != nil {
-				return fmt.Errorf("systemctl --user %s %s: %v: %s", verb, DashboardUnit, err, out)
+				return fmt.Errorf("systemctl --user %s %s: %w: %s", verb, DashboardUnit, err, out)
 			}
 			if err := waitActive(ctx, DashboardUnit); err != nil {
 				return err
@@ -370,7 +370,7 @@ func dashStartCmd(app *App, verb string) *cobra.Command {
 					break
 				}
 				if time.Now().After(deadline) {
-					return fmt.Errorf("dashboard service is active but not answering; see `pc dash logs`")
+					return errors.New("dashboard service is active but not answering; see `pc dash logs`")
 				}
 				time.Sleep(150 * time.Millisecond)
 			}
@@ -408,7 +408,7 @@ func dashStopCmd(app *App) *cobra.Command {
 				return &exitError{code: ExitUnavailable, err: fmt.Errorf("%s is not installed", DashboardUnit)}
 			}
 			if out, err := systemctl(ctx, "stop", DashboardUnit); err != nil {
-				return fmt.Errorf("systemctl --user stop %s: %v: %s", DashboardUnit, err, out)
+				return fmt.Errorf("systemctl --user stop %s: %w: %s", DashboardUnit, err, out)
 			}
 			if err := writeDropIn(ctx, nil); err != nil {
 				return err
@@ -438,18 +438,19 @@ func dashDetail(ctx context.Context, app *App) any {
 	if err := app.controlCall(ctx, http.MethodGet, "/status", nil, &st); err == nil {
 		d.Server = &st
 		d.URL = st.URL
-		d.Listening = tcpListening(st.Host, st.Port)
+		d.Listening = tcpListening(ctx, st.Host, st.Port)
 		return d
 	}
 	if o, _, err := app.resolveDashOptions(nil, nil, func(k string) string { return ov[k] }); err == nil {
 		d.URL = o.BaseURL()
-		d.Listening = tcpListening(o.Host, o.Port)
+		d.Listening = tcpListening(ctx, o.Host, o.Port)
 	}
 	return d
 }
 
-func tcpListening(host string, port int) bool {
-	c, err := net.DialTimeout("tcp", net.JoinHostPort(host, strconv.Itoa(port)), 300*time.Millisecond)
+func tcpListening(ctx context.Context, host string, port int) bool {
+	d := net.Dialer{Timeout: 300 * time.Millisecond}
+	c, err := d.DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
 		return false
 	}
@@ -475,12 +476,13 @@ over its private control socket and opens it with xdg-open.`,
 			}
 			opened := false
 			if !printOnly {
-				x := exec.Command("xdg-open", t.URL)
+				// xdg-open must outlive this command's timeout context.
+				x := exec.CommandContext(context.WithoutCancel(ctx), "xdg-open", t.URL)
 				x.Stdout, x.Stderr = nil, nil
 				if err := x.Start(); err != nil {
 					return fmt.Errorf("xdg-open: %w (use --print to get the link)", err)
 				}
-				go x.Wait()
+				go func() { _ = x.Wait() }() // reap; the browser is detached by xdg-open
 				opened = true
 			}
 			out := map[string]any{"url": t.URL, "expires_at": t.ExpiresAt, "opened": opened}

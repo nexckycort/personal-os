@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"personal-os/internal/capabilities/storage"
-	"personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/capabilities/storage"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
 )
 
 // Check statuses.

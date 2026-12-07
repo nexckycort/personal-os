@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/display"
+	"github.com/nexckycort/personal-os/internal/capabilities/display"
 )
 
 func init() { addCommand(newDisplayCmd) }

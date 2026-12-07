@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/services"
+	"github.com/nexckycort/personal-os/internal/capabilities/services"
 )
 
 func init() { addCommand(newSvcCmd) }

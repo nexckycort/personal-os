@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/automation"
+	"github.com/nexckycort/personal-os/internal/automation"
 )
 
 func init() { addCommand(newAutoCmd) }

@@ -8,15 +8,15 @@ import (
 	"os"
 	"path/filepath"
 
-	"personal-os/internal/contract"
+	"github.com/nexckycort/personal-os/internal/contract"
 )
 
 func main() {
 	err := contract.WriteAll(func(p string, b []byte) error {
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil { //nolint:gosec // G301: generated sources are checked into the repo
 			return err
 		}
-		return os.WriteFile(p, b, 0o644)
+		return os.WriteFile(p, b, 0o644) //nolint:gosec // G306: generated sources are checked into the repo
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "gen-contract:", err)

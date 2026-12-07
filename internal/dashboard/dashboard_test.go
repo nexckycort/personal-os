@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // fakeDaemon records requests and answers a few endpoints.
@@ -38,7 +38,7 @@ func (f *fakeDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasSuffix(r.URL.Path, "/execute"):
 		json.NewEncoder(w).Encode(protocol.ExecuteResponse{ExecutionID: "exec_1", Status: protocol.ExecCompleted, Output: json.RawMessage(`{"ok":true}`)})
 	default:
-		w.WriteHeader(404)
+		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(protocol.ErrorBody{Error: &protocol.Error{Code: protocol.CodeNotFound, Message: "nope"}})
 	}
 }
@@ -93,7 +93,7 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	port := tl.Addr().(*net.TCPAddr).Port
-	s, err := New(Options{Host: "127.0.0.1", Port: port, DaemonSocket: sock, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	s, err := New(Options{Host: "127.0.0.1", Port: port, DaemonSocket: sock, Log: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestLoginTokenSingleUse(t *testing.T) {
 	if r2 := e.do("GET", "/login?token="+tok, nil, nil); r2.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("replayed token accepted: %d", r2.StatusCode)
 	}
-	if r := e.do("GET", "/api/health", nil, nil); r.StatusCode != 200 {
+	if r := e.do("GET", "/api/health", nil, nil); r.StatusCode != http.StatusOK {
 		t.Fatalf("session not usable: %d", r.StatusCode)
 	}
 }
@@ -194,7 +194,7 @@ func TestCSRFRequired(t *testing.T) {
 		t.Fatalf("wrong csrf: %d", r.StatusCode)
 	}
 	r := e.do("POST", "/api/approvals/apr_1/approve", nil, map[string]string{"Origin": e.base, "X-CSRF-Token": si.CSRFToken})
-	if r.StatusCode != 200 {
+	if r.StatusCode != http.StatusOK {
 		t.Fatalf("valid csrf: %d", r.StatusCode)
 	}
 	last := e.daemon.last()
@@ -217,14 +217,14 @@ func TestOriginAndHostValidation(t *testing.T) {
 	if r.StatusCode != http.StatusForbidden {
 		t.Fatalf("missing origin accepted: %d", r.StatusCode)
 	}
-	req, _ := http.NewRequest("GET", e.base+"/api/health", nil)
+	req, _ := http.NewRequest(http.MethodGet, e.base+"/api/health", nil)
 	req.Host = "rebind.example:1234"
 	resp, _ := e.http.Do(req)
 	if resp.StatusCode != http.StatusMisdirectedRequest {
 		t.Fatalf("bad host accepted: %d", resp.StatusCode)
 	}
 	r = e.do("POST", "/api/actions/system.uptime/execute", strings.NewReader(`{}`), map[string]string{"Origin": e.base, "X-CSRF-Token": si.CSRFToken})
-	if r.StatusCode != 200 {
+	if r.StatusCode != http.StatusOK {
 		t.Fatalf("valid execute: %d", r.StatusCode)
 	}
 }
@@ -264,7 +264,7 @@ func TestOnlyAllowlistedEndpoints(t *testing.T) {
 func TestLogout(t *testing.T) {
 	e := newEnv(t)
 	si := e.login()
-	if r := e.do("POST", "/api/logout", nil, map[string]string{"Origin": e.base, "X-CSRF-Token": si.CSRFToken}); r.StatusCode != 204 {
+	if r := e.do("POST", "/api/logout", nil, map[string]string{"Origin": e.base, "X-CSRF-Token": si.CSRFToken}); r.StatusCode != http.StatusNoContent {
 		t.Fatalf("logout %d", r.StatusCode)
 	}
 	if len(e.srv.Auth().Sessions()) != 0 {
@@ -323,7 +323,7 @@ func TestPairing(t *testing.T) {
 func TestPairingBruteForceInvalidatesCodes(t *testing.T) {
 	a := NewAuth("")
 	code := a.NewPairingCode()
-	for i := 0; i < maxPairingAttempt; i++ {
+	for range maxPairingAttempt {
 		a.Pair("AAAA-AAAA", "x", "", "")
 	}
 	if _, _, _, err := a.Pair(code, "x", "", ""); err == nil {
@@ -334,7 +334,7 @@ func TestPairingBruteForceInvalidatesCodes(t *testing.T) {
 func TestSPAFallback(t *testing.T) {
 	e := newEnv(t)
 	r := e.do("GET", "/processes", nil, nil)
-	if r.StatusCode != 200 || !strings.Contains(r.Header.Get("Content-Security-Policy"), "frame-ancestors 'none'") {
+	if r.StatusCode != http.StatusOK || !strings.Contains(r.Header.Get("Content-Security-Policy"), "frame-ancestors 'none'") {
 		t.Fatalf("status %d csp %q", r.StatusCode, r.Header.Get("Content-Security-Policy"))
 	}
 }

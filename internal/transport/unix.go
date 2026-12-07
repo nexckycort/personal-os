@@ -23,6 +23,12 @@ var ErrDaemonRunning = errors.New("another daemon is already listening on the so
 // a crashed daemon) is detected by dialing it and removed; a live one makes
 // Listen fail with ErrDaemonRunning.
 func Listen(path string) (net.Listener, error) {
+	return ListenContext(context.Background(), path)
+}
+
+// ListenContext is Listen with a context bounding the stale-socket probe and
+// the bind.
+func ListenContext(ctx context.Context, path string) (net.Listener, error) {
 	if len(path) >= MaxSocketPath {
 		return nil, fmt.Errorf("socket path is %d bytes; Unix sockets are limited to %d", len(path), MaxSocketPath-1)
 	}
@@ -36,9 +42,10 @@ func Listen(path string) (net.Listener, error) {
 		if st.Mode()&os.ModeSocket == 0 {
 			return nil, fmt.Errorf("%s exists and is not a socket", path)
 		}
-		c, derr := net.DialTimeout("unix", path, 500*time.Millisecond)
+		d := net.Dialer{Timeout: 500 * time.Millisecond}
+		c, derr := d.DialContext(ctx, "unix", path)
 		if derr == nil {
-			c.Close()
+			_ = c.Close()
 			return nil, ErrDaemonRunning
 		}
 		if !errors.Is(derr, syscall.ECONNREFUSED) && !errors.Is(derr, syscall.ENOENT) {
@@ -50,13 +57,14 @@ func Listen(path string) (net.Listener, error) {
 	}
 	// Restrictive umask window: the socket is created 0600.
 	old := syscall.Umask(0o177)
-	l, err := net.Listen("unix", path)
+	var lc net.ListenConfig
+	l, err := lc.Listen(ctx, "unix", path)
 	syscall.Umask(old)
 	if err != nil {
 		return nil, err
 	}
 	if err := os.Chmod(path, 0o600); err != nil {
-		l.Close()
+		_ = l.Close()
 		return nil, err
 	}
 	l.(*net.UnixListener).SetUnlinkOnClose(true)

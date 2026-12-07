@@ -4,7 +4,8 @@
 make test-go           # go test -race ./...
 make test-integration  # builds pc and drives it end to end (build tag: integration)
 make test-dashboard    # TypeScript checks + unit/component tests
-make lint
+make lint              # golangci-lint v2.15.0 (.golangci.yml) + format check
+make vuln              # govulncheck
 go test -run=x -fuzz=FuzzValidate -fuzztime=30s ./internal/actions
 ```
 
@@ -41,3 +42,24 @@ never perform destructive or state-changing operations on the host
 `internal/install` is exercised with `HOME` and `XDG_*` pointing to a temp
 directory and `PC_SYSTEMCTL` pointing to a fake script; it is never run
 against the real user manager during development.
+
+## Continuous integration
+
+GitHub Actions (`.github/workflows/`) run on every push and pull request to
+`main`:
+
+- `ci.yml`: `go mod tidy` and `go generate` must leave no diff, `go vet`,
+  `go test -race ./...`, integration tests, dashboard typecheck/tests/build,
+  and a full `make build`.
+- `lint.yml`: golangci-lint v2.15.0 with the repository configuration and
+  `golangci-lint fmt --diff`.
+- `govulncheck.yml`: on push/PR and weekly.
+- `codeql.yml`: Go and TypeScript analysis, on push/PR and weekly.
+- `release.yml`: GoReleaser on `v*` tags (linux amd64/arm64 archives with
+  checksums).
+
+The integration tests and capability tests must not depend on the host's
+desktop session: GitHub runners have no Wayland session, PipeWire or KWin,
+so tests rely on fixtures and fake runners, and the integration tests only
+assert on the daemon lifecycle and on structure.
+

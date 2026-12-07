@@ -8,8 +8,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/client"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/client"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 func init() {

@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"personal-os/internal/capabilities/applications"
+	"github.com/nexckycort/personal-os/internal/capabilities/applications"
 )
 
 func init() { addCommand(newAppsCmd) }

@@ -6,16 +6,16 @@ package power
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"os"
 	"sync"
 	"time"
 
 	"github.com/godbus/dbus/v5"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 const (
@@ -127,7 +127,7 @@ func mapErr(err error, what string) error {
 	if err == nil {
 		return nil
 	}
-	if de, ok := err.(dbus.Error); ok {
+	if de, ok := errors.AsType[dbus.Error](err); ok {
 		switch de.Name {
 		case "org.freedesktop.DBus.Error.AccessDenied", "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired":
 			return protocol.Errorf(protocol.CodePrivilegeRequired, "%s was not authorized by polkit: %s", what, de.Error())
@@ -181,7 +181,7 @@ func RegisterWith(reg *actions.Registry, _ capabilities.Deps, ld Logind) {
 	def.ID, def.Name, def.Description = "power.lock", "Lock session", "Lock the active graphical session of the current user"
 	def.Risk, def.Permissions, def.Idempotent = protocol.RiskWrite, []string{"power.lock"}, true
 	actions.Register(reg, def, func(ctx context.Context, _ actions.Empty, _ *actions.Exec) (Result, error) {
-		id, err := ld.LockSession(ctx, uint32(os.Getuid()))
+		id, err := ld.LockSession(ctx, uint32(os.Getuid())) //nolint:gosec // G115: Linux uids are uint32 (uid_t)
 		if err != nil {
 			return Result{}, mapErr(err, "lock")
 		}
@@ -200,9 +200,9 @@ func RegisterWith(reg *actions.Registry, _ capabilities.Deps, ld Logind) {
 		def = base
 		def.ID, def.Name, def.Description, def.Risk, def.Permissions = o.id, o.method, o.desc+" (systemd-logind; polkit decides authorization)", o.risk, []string{o.perm}
 		def.RequiresConfirmation = o.confirm
-		o := o
+
 		def.Summarize = func(json.RawMessage) string {
-			return fmt.Sprintf("%s the computer now", map[string]string{"Suspend": "suspend", "Reboot": "reboot", "PowerOff": "power off"}[o.method])
+			return map[string]string{"Suspend": "suspend", "Reboot": "reboot", "PowerOff": "power off"}[o.method] + " the computer now"
 		}
 		actions.Register(reg, def, func(ctx context.Context, _ actions.Empty, _ *actions.Exec) (Result, error) {
 			can, err := ld.Can(ctx, o.method)

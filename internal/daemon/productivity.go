@@ -3,13 +3,13 @@ package daemon
 import (
 	"context"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/approvals"
-	"personal-os/internal/automation"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/permissions"
-	"personal-os/internal/scheduler"
-	"personal-os/internal/tasks"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/approvals"
+	"github.com/nexckycort/personal-os/internal/automation"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/permissions"
+	"github.com/nexckycort/personal-os/internal/scheduler"
+	"github.com/nexckycort/personal-os/internal/tasks"
 )
 
 // wireProductivity registers the automation actions and starts the

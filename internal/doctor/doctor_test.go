@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"personal-os/internal/config"
-	"personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/database"
 )
 
 func find(r Report, group, name string) Check {

@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -18,10 +19,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"personal-os/internal/actions"
-	"personal-os/internal/capabilities"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/actions"
+	"github.com/nexckycort/personal-os/internal/capabilities"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // MaxRead bounds the text returned by clipboard.get.
@@ -109,7 +110,9 @@ func (X11) Name() string { return "xclip" }
 func (x X11) Get(ctx context.Context) ([]byte, []string, bool, error) {
 	res, err := x.Runner.Run(ctx, linux.Command{Name: "xclip", Args: []string{"-selection", "clipboard", "-o"}, Timeout: 3 * time.Second, MaxOutput: MaxRead + 1})
 	if err != nil {
-		return nil, []string{}, false, nil // xclip fails when the selection is empty
+		// xclip exits non-zero when the selection is empty: report an empty
+		// clipboard rather than an error.
+		return nil, []string{}, false, nil //nolint:nilerr // empty selection is not an error
 	}
 	out, trunc := res.Stdout, false
 	if len(out) > MaxRead {
@@ -183,7 +186,7 @@ func (s *SetInput) Validate() error {
 		return fmt.Errorf("text exceeds %d bytes", MaxWrite)
 	}
 	if !utf8.ValidString(s.Text) {
-		return fmt.Errorf("text must be valid UTF-8")
+		return errors.New("text must be valid UTF-8")
 	}
 	return nil
 }
@@ -252,7 +255,9 @@ func RegisterWith(reg *actions.Registry, d capabilities.Deps, fixed Backend) {
 	def.Risk, def.Permissions, def.Idempotent = protocol.RiskWrite, []string{"clipboard.write"}, true
 	def.Summarize = func(raw json.RawMessage) string {
 		var in SetInput
-		json.Unmarshal(raw, &in)
+		if json.Unmarshal(raw, &in) != nil {
+			return "replace clipboard"
+		}
 		return fmt.Sprintf("replace clipboard with %d bytes of text", len(in.Text))
 	}
 	actions.Register(reg, def, func(ctx context.Context, in SetInput, _ *actions.Exec) (Result, error) {

@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"personal-os/internal/cli"
+	"github.com/nexckycort/personal-os/internal/cli"
 )
 
 func main() {

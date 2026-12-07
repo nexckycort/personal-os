@@ -13,13 +13,14 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strconv"
 	"sync"
 	"time"
 
-	"personal-os/internal/approvals"
-	"personal-os/internal/events"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/approvals"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Manager owns running tasks.
@@ -30,13 +31,15 @@ type Manager struct {
 	mu      sync.Mutex
 	running map[string]context.CancelCauseFunc
 	wg      sync.WaitGroup
+	// Log receives failures to persist task state. Defaults to slog.Default.
+	Log *slog.Logger
 }
 
 var errUserCancel = errors.New("cancelled by client")
 
 // New returns a manager. baseCtx is the daemon lifetime context.
 func New(baseCtx context.Context, db *sql.DB, bus *events.Bus) *Manager {
-	return &Manager{db: db, bus: bus, baseCtx: baseCtx, running: map[string]context.CancelCauseFunc{}}
+	return &Manager{db: db, bus: bus, baseCtx: baseCtx, running: map[string]context.CancelCauseFunc{}, Log: slog.Default()}
 }
 
 // Reconcile marks tasks left unfinished by a previous daemon as interrupted.
@@ -68,6 +71,8 @@ func (m *Manager) Start(ctx context.Context, s Spec) (string, error) {
 		id, s.ActionID, s.ExecutionID, s.ClientID, protocol.TaskPending, now.UnixMilli()); err != nil {
 		return "", err
 	}
+	// Tasks deliberately do not inherit the request context: they must outlive
+	// the client connection that started them (see package doc).
 	tctx, cancel := context.WithCancelCause(m.baseCtx)
 	if s.Timeout > 0 {
 		var tcancel context.CancelFunc
@@ -79,7 +84,7 @@ func (m *Manager) Start(ctx context.Context, s Spec) (string, error) {
 	m.running[id] = cancel
 	m.mu.Unlock()
 	m.wg.Add(1)
-	go m.run(tctx, id, s, cancel)
+	go m.run(tctx, id, s, cancel) //nolint:contextcheck // tasks run under the daemon lifetime context, not the request
 	return id, nil
 }
 
@@ -93,7 +98,7 @@ func (m *Manager) run(ctx context.Context, id string, s Spec, cancel context.Can
 	}()
 	started := time.Now()
 	bg := context.WithoutCancel(ctx)
-	m.db.ExecContext(bg, `UPDATE tasks SET status = ?, started_at = ? WHERE id = ?`, protocol.TaskRunning, started.UnixMilli(), id)
+	m.update(bg, id, "start", `UPDATE tasks SET status = ?, started_at = ? WHERE id = ?`, protocol.TaskRunning, started.UnixMilli(), id)
 	m.bus.Publish("task.started", map[string]string{"task_id": id, "action_id": s.ActionID})
 
 	var lastProgress time.Time
@@ -106,7 +111,7 @@ func (m *Manager) run(ctx context.Context, id string, s Spec, cancel context.Can
 		// Throttle DB writes; always publish the event.
 		if time.Since(lastProgress) > 500*time.Millisecond || f == 1 {
 			lastProgress = time.Now()
-			m.db.ExecContext(bg, `UPDATE tasks SET progress = ?, message = ? WHERE id = ?`, f, msg, id)
+			m.update(bg, id, "progress", `UPDATE tasks SET progress = ?, message = ? WHERE id = ?`, f, msg, id)
 		}
 		m.bus.Publish("task.progress", map[string]any{"task_id": id, "progress": f, "message": msg})
 	}
@@ -139,7 +144,7 @@ func (m *Manager) run(ctx context.Context, id string, s Spec, cancel context.Can
 		b, _ := json.Marshal(perr)
 		errJSON = sql.NullString{String: string(b), Valid: true}
 	}
-	m.db.ExecContext(bg, `UPDATE tasks SET status = ?, finished_at = ?, result = ?, error = ? WHERE id = ?`, status, time.Now().UnixMilli(), resJSON, errJSON, id)
+	m.update(bg, id, "finish", `UPDATE tasks SET status = ?, finished_at = ?, result = ?, error = ? WHERE id = ?`, status, time.Now().UnixMilli(), resJSON, errJSON, id)
 	evt := "task." + status
 	m.bus.Publish(evt, map[string]any{"task_id": id, "action_id": s.ActionID, "status": status})
 	if s.OnDone != nil {
@@ -148,6 +153,15 @@ func (m *Manager) run(ctx context.Context, id string, s Spec, cancel context.Can
 			doneErr = perr
 		}
 		s.OnDone(status, doneErr, time.Since(started))
+	}
+}
+
+// update persists task state. A failed write cannot be returned to anyone
+// (the task runs detached), so it is logged loudly instead of being dropped:
+// otherwise a task could stay "running" in the database forever.
+func (m *Manager) update(ctx context.Context, id, stage, query string, args ...any) {
+	if _, err := m.db.ExecContext(ctx, query, args...); err != nil {
+		m.Log.ErrorContext(ctx, "task state write failed", "task_id", id, "stage", stage, "err", err)
 	}
 }
 

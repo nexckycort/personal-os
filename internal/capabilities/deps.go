@@ -12,13 +12,14 @@ package capabilities
 import (
 	"context"
 	"log/slog"
+	"strings"
 
-	"personal-os/internal/config"
-	"personal-os/internal/database"
-	"personal-os/internal/discovery"
-	"personal-os/internal/events"
-	"personal-os/internal/platform/linux"
-	"personal-os/internal/protocol"
+	"github.com/nexckycort/personal-os/internal/config"
+	"github.com/nexckycort/personal-os/internal/database"
+	"github.com/nexckycort/personal-os/internal/discovery"
+	"github.com/nexckycort/personal-os/internal/events"
+	"github.com/nexckycort/personal-os/internal/platform/linux"
+	"github.com/nexckycort/personal-os/internal/protocol"
 )
 
 // Deps are injected into capability packages. Tests construct them with
@@ -50,19 +51,8 @@ func RequireTools(r linux.Runner, tools ...string) func(context.Context) protoco
 			for _, m := range missing {
 				d["missing_"+m] = m
 			}
-			return protocol.Availability{Status: protocol.Unavailable, Reason: "missing tools: " + join(missing), Details: d}
+			return protocol.Availability{Status: protocol.Unavailable, Reason: "missing tools: " + strings.Join(missing, ", "), Details: d}
 		}
 		return protocol.Availability{Status: protocol.Available}
 	}
-}
-
-func join(s []string) string {
-	out := ""
-	for i, v := range s {
-		if i > 0 {
-			out += ", "
-		}
-		out += v
-	}
-	return out
 }
