@@ -34,6 +34,24 @@ import (
 // clkTck is USER_HZ; it is 100 on every supported Linux architecture.
 const clkTck = 100
 
+// tick is one clock tick (10ms). Multiplying ticks by tick, rather than by
+// time.Second before dividing, keeps time.Duration from overflowing for
+// ~292 years of uptime instead of ~2.9 years.
+const tick = time.Second / clkTck
+
+// maxStartTicks is the largest tick count that fits in a time.Duration.
+const maxStartTicks = uint64(math.MaxInt64 / tick)
+
+// startTime converts a /proc start time (ticks since boot) to wall time. It
+// returns the zero time when boot is unknown or ticks is out of range; the
+// explicit bound guards the uint64 to int64 conversion.
+func startTime(boot time.Time, ticks uint64) time.Time {
+	if boot.IsZero() || ticks > maxStartTicks {
+		return time.Time{}
+	}
+	return boot.Add(time.Duration(ticks) * tick)
+}
+
 // Stat is the parsed subset of /proc/<pid>/stat.
 type Stat struct {
 	PID        int
@@ -197,9 +215,7 @@ func (r *Reader) readOne(pid int, boot time.Time, memTotal uint64) (Process, Sta
 	if memTotal > 0 {
 		p.MemPercent = float64(int64(float64(p.RSSBytes)/float64(memTotal)*10000+0.5)) / 100
 	}
-	if !boot.IsZero() {
-		p.StartTime = boot.Add(time.Duration(min(st.StartTicks, math.MaxInt64/uint64(time.Second))) * time.Second / clkTck)
-	}
+	p.StartTime = startTime(boot, st.StartTicks)
 	return p, st, nil
 }
 

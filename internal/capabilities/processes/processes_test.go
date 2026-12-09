@@ -1,6 +1,7 @@
 package processes
 
 import (
+	"math"
 	"os"
 	"os/exec"
 	"testing"
@@ -130,5 +131,21 @@ func TestSnapshotLive(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("own process missing")
+	}
+}
+
+func TestStartTime(t *testing.T) {
+	boot := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	if got := startTime(boot, 150); !got.Equal(boot.Add(1500 * time.Millisecond)) {
+		t.Fatalf("150 ticks: %v", got)
+	}
+	// Five years of uptime: the old math (ticks * time.Second / 100) clamped
+	// after ~2.9 years and returned a wrong time.
+	fiveYears := uint64(5*365*24*3600) * clkTck
+	if got := startTime(boot, fiveYears); !got.Equal(boot.Add(5 * 365 * 24 * time.Hour)) {
+		t.Fatalf("5 years: %v", got)
+	}
+	if !startTime(boot, math.MaxUint64).IsZero() || !startTime(time.Time{}, 150).IsZero() {
+		t.Fatal("out-of-range ticks or unknown boot must give the zero time")
 	}
 }
