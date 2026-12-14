@@ -14,7 +14,7 @@
     "check": "bun lint --max-warnings=0 && bun fmt --check"
   },
   "dependencies": {
-    "@tanstack/react-query": "5.108.6",
+    "@tanstack/react-query": "5.108.7",
     "@tanstack/react-router": "1.171.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -27,7 +27,7 @@
     "happy-dom": "21.0.4",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   }
 }
